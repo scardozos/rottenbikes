@@ -18,7 +18,6 @@ import UpdateReviewScreen from '../screens/UpdateReviewScreen';
 import UpdateBikeScreen from '../screens/UpdateBikeScreen';
 import ConfigurationScreen from '../screens/ConfigurationScreen';
 import PrivacyScreen from '../screens/PrivacyScreen';
-import MyReviewsScreen from '../screens/MyReviewsScreen';
 
 
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -27,7 +26,6 @@ import { LanguageContext } from '../context/LanguageContext';
 const Stack = createNativeStackNavigator();
 const HomeStack = createNativeStackNavigator();
 const BikesListStack = createNativeStackNavigator();
-const MyReviewsStack = createNativeStackNavigator();
 const PublicHomeStack = createNativeStackNavigator(); // New stack for public home
 const Tab = createBottomTabNavigator();
 
@@ -46,21 +44,14 @@ const mainLinking = {
                     },
                     BikesList: {
                         screens: {
-                            BikesCatalog: 'bikes',
-                            BikeDetails: 'bikes/:bikeId',
+                            // My Reviews became the "Rated by me" view of the list;
+                            // its old links still open the matching screens here.
+                            BikesCatalog: { path: 'bikes', alias: ['my-reviews'] },
+                            BikeDetails: { path: 'bikes/:bikeId', alias: ['my-reviews/bikes/:bikeId'] },
                             CreateBike: 'bikes/create',
-                            UpdateBike: 'bikes/:bikeId/update',
-                            CreateReview: 'bikes/:bikeId/createReview',
-                            UpdateReview: 'reviews/:reviewId/edit',
-                        }
-                    },
-                    MyReviews: {
-                        screens: {
-                            MyReviewsList: 'my-reviews',
-                            BikeDetails: 'my-reviews/bikes/:bikeId',
-                            UpdateReview: 'my-reviews/reviews/:reviewId/edit',
-                            CreateReview: 'my-reviews/bikes/:bikeId/createReview',
-                            UpdateBike: 'my-reviews/bikes/:bikeId/update',
+                            UpdateBike: { path: 'bikes/:bikeId/update', alias: ['my-reviews/bikes/:bikeId/update'] },
+                            CreateReview: { path: 'bikes/:bikeId/createReview', alias: ['my-reviews/bikes/:bikeId/createReview'] },
+                            UpdateReview: { path: 'reviews/:reviewId/edit', alias: ['my-reviews/reviews/:reviewId/edit'] },
                         }
                     },
                     Configuration: 'config',
@@ -150,8 +141,6 @@ const getTabBarIcon = (route, focused, color, size) => {
         iconName = focused ? 'scan' : 'scan-outline';
     } else if (route.name === 'BikesList') {
         iconName = focused ? 'bicycle' : 'bicycle-outline';
-    } else if (route.name === 'MyReviews') {
-        iconName = focused ? 'star' : 'star-outline';
     } else if (route.name === 'Configuration') {
         iconName = focused ? 'settings' : 'settings-outline';
     }
@@ -219,51 +208,6 @@ const getBikesListListeners = () => ({ navigation }) => ({
     },
 });
 
-// Listener to reset MyReviews stack
-const getMyReviewsListeners = () => ({ navigation }) => ({
-    tabPress: (e) => {
-        const state = navigation.getState();
-        if (state) {
-            const currentTabRoute = state.routes[state.index];
-            if (currentTabRoute.name === 'MyReviews') {
-                const nestedState = currentTabRoute.state;
-                if (nestedState && nestedState.routes && nestedState.routes.length > 0) {
-                    const routeIndex = nestedState.index ?? (nestedState.routes.length - 1);
-                    const currentRoute = nestedState.routes[routeIndex];
-                    if (currentRoute && currentRoute.name !== 'MyReviewsList') {
-                        e.preventDefault();
-                        navigation.dispatch({
-                            ...CommonActions.reset({
-                                index: state.index,
-                                routes: state.routes.map(r =>
-                                    r.name === 'MyReviews'
-                                        ? { name: 'MyReviews', state: { index: 0, routes: [{ name: 'MyReviewsList' }] } }
-                                        : r
-                                ),
-                            }),
-                        });
-                    }
-                }
-            }
-        }
-    },
-});
-
-const MyReviewsStackNavigator = () => {
-    const { theme } = useContext(ThemeContext);
-    const { t } = useContext(LanguageContext);
-    return (
-        <MyReviewsStack.Navigator
-            screenOptions={getStackScreenOptions(theme)}
-        >
-            <MyReviewsStack.Screen name="MyReviewsList" component={MyReviewsScreen} options={{ title: t('my_reviews') }} />
-            <MyReviewsStack.Screen name="BikeDetails" component={BikeDetailsScreen} options={{ title: t('bike_details'), headerShown: false }} />
-            <MyReviewsStack.Screen name="UpdateReview" component={UpdateReviewScreen} options={{ title: t('update_review_title') }} />
-            <MyReviewsStack.Screen name="CreateReview" component={CreateReviewScreen} options={{ title: t('write_review') }} />
-            <MyReviewsStack.Screen name="UpdateBike" component={UpdateBikeScreen} options={{ title: t('update_bike_title') }} />
-        </MyReviewsStack.Navigator>
-    );
-};
 
 const PublicTabs = () => {
     const { theme } = useContext(ThemeContext);
@@ -304,12 +248,6 @@ const MainTabs = () => {
                 component={BikesListStackNavigator}
                 options={{ title: t('browse_bikes'), tabBarLabel: t('tab_bikes') }}
                 listeners={getBikesListListeners()}
-            />
-            <Tab.Screen
-                name="MyReviews"
-                component={MyReviewsStackNavigator}
-                options={{ title: t('my_reviews'), tabBarLabel: t('tab_reviews') }}
-                listeners={getMyReviewsListeners()}
             />
             <Tab.Screen name="Configuration" component={ConfigurationScreen} options={{
                 title: t('settings'),

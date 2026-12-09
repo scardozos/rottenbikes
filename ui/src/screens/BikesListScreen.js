@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useEffect, useState, useContext, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import React, { useEffect, useState, useContext, useCallback, useRef } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, useWindowDimensions } from 'react-native';
 import api from '../services/api';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
@@ -10,12 +10,19 @@ import { uniqueBy } from '../utils/reviews';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
 import ConditionTile from '../components/ConditionTile';
+import ViewTabs from '../components/ViewTabs';
+import { getRelativeTime } from '../utils/time';
 import { AuthContext } from '../context/AuthContext';
 import { getCondition } from '../utils/ratings';
 import Input from '../components/Input';
 import EmptyState from '../components/EmptyState';
 
-const BikesListScreen = ({ navigation }) => {
+// One list on every screen size; on wide screens it widens and its rows scale up.
+const GUTTER = 16;
+const WIDE_MIN = 900;
+const WIDE_CONTENT = 760;
+
+const BikesListScreen = ({ navigation, route }) => {
     const [bikes, setBikes] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [serverSearchQuery, setServerSearchQuery] = useState('');
@@ -27,10 +34,37 @@ const BikesListScreen = ({ navigation }) => {
     const [error, setError] = useState(false);
     const { theme } = useContext(ThemeContext);
     const { t } = useContext(LanguageContext);
-    const { isAdmin } = useContext(AuthContext);
+    const { isAdmin, userToken } = useContext(AuthContext);
+    // "All bikes" or "Rated by me". Kept in the route params so the URL
+    // (bikes?view=mine) survives reloads; old /my-reviews links land here too.
+    const paramView = route?.params?.view;
+    const requestedView = paramView
+        ? (paramView === 'mine' ? 'mine' : 'all')
+        : (route?.path?.includes('my-reviews') ? 'mine' : 'all');
+    const view = userToken ? requestedView : 'all';
+    const mine = view === 'mine';
+    const requestSeq = useRef(0);
+    const setView = useCallback((next) => {
+        if (next === view) return;
+        setBikes([]);
+        setHasMore(true);
+        setError(false);
+        setLoading(true);
+        navigation.setParams({ view: next });
+    }, [navigation, view]);
+    const { width: windowWidth } = useWindowDimensions();
+    const wide = windowWidth >= WIDE_MIN;
+    const contentMax = wide ? WIDE_CONTENT : 640;
+    // Line the header title up with the list's left edge.
+    const titleInset = Math.max(0, (windowWidth - contentMax) / 2 - GUTTER);
+    useEffect(() => {
+        navigation.setOptions({ headerTitleContainerStyle: { paddingLeft: titleInset } });
+    }, [navigation, titleInset]);
 
     const fetchBikes = async (isRefresh = false) => {
         if (loadingMore && !isRefresh) return;
+        // A newer refresh (another view, search or sort) wins over this one.
+        const seq = isRefresh ? ++requestSeq.current : requestSeq.current;
         const nextOffset = isRefresh ? 0 : bikes.length;
         if (!isRefresh && !hasMore) return;
 
@@ -44,7 +78,9 @@ const BikesListScreen = ({ navigation }) => {
 
         try {
             const limit = 20;
-            const bikesRes = await api.get(`/bikes?limit=${limit}&offset=${nextOffset}&q=${encodeURIComponent(serverSearchQuery)}&sort=${sortOption}`);
+            const ratedBy = mine ? '&rated_by=me' : '';
+            const bikesRes = await api.get(`/bikes?limit=${limit}&offset=${nextOffset}&q=${encodeURIComponent(serverSearchQuery)}&sort=${sortOption}${ratedBy}`);
+            if (seq !== requestSeq.current) return;
             const data = bikesRes.data || [];
 
             if (data.length < limit) {
@@ -63,14 +99,17 @@ const BikesListScreen = ({ navigation }) => {
             }
             setError(false);
         } catch (e) {
+            if (seq !== requestSeq.current) return;
             console.error('Fetch bikes error:', e);
             if (isRefresh || bikes.length === 0) {
                 setError(true);
             }
         } finally {
-            setLoading(false);
-            setRefreshing(false);
-            setLoadingMore(false);
+            if (seq === requestSeq.current) {
+                setLoading(false);
+                setRefreshing(false);
+                setLoadingMore(false);
+            }
         }
     };
 
@@ -82,7 +121,7 @@ const BikesListScreen = ({ navigation }) => {
     useFocusEffect(
         useCallback(() => {
             fetchBikes(true);
-        }, [serverSearchQuery, sortOption])
+        }, [serverSearchQuery, sortOption, view])
     );
 
     // Debounce search query before sending to server
@@ -104,16 +143,16 @@ const BikesListScreen = ({ navigation }) => {
         const addedDate = item.created_ts ? new Date(item.created_ts).toLocaleDateString() : '';
         return (
             <TouchableOpacity
-                style={styles.row}
+                style={[styles.row, wide && styles.rowWide]}
                 onPress={() => navigation.navigate('BikeDetails', { bikeId: item.numerical_id })}
                 activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={[number, typeLabel, verdict, score ? t('overall_out_of', { score }) : null].filter(Boolean).join(', ')}
             >
-                <ConditionTile condition={condition} size={52} />
+                <ConditionTile condition={condition} size={wide ? 72 : 52} />
                 <View style={styles.rowBody}>
                     <View style={styles.rowTitleLine}>
-                        <Text style={styles.bikeNumber} numberOfLines={1}>{number}</Text>
+                        <Text style={[styles.bikeNumber, wide && styles.bikeNumberWide]} numberOfLines={1}>{number}</Text>
                         <Icon
                             name={item.is_electric ? 'flash' : 'bicycle'}
                             size={14}
@@ -122,22 +161,27 @@ const BikesListScreen = ({ navigation }) => {
                         <Text style={styles.typeText} numberOfLines={1}>{typeLabel}</Text>
                     </View>
                     <Text
-                        style={[styles.verdict, { color: condition ? theme.colors.condition[`${condition}Text`] : theme.colors.subtext }]}
+                        style={[styles.verdict, wide && styles.verdictWide, { color: condition ? theme.colors.condition[`${condition}Text`] : theme.colors.subtext }]}
                         numberOfLines={1}
                     >
                         {verdict}
                     </Text>
-                    {isAdmin ? (
+                    {mine && item.my_rating != null ? (
+                        <Text style={styles.metaText} numberOfLines={1}>
+                            <Text style={styles.myScore}>{t('my_rating_label', { score: Number(item.my_rating).toFixed(1) })}</Text>
+                            {item.my_rated_at ? ` · ${getRelativeTime(item.my_rated_at, t)}` : ''}
+                        </Text>
+                    ) : isAdmin ? (
                         <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="middle">
                             {[item.hash_id ? t('bike_id_label', { id: item.hash_id }) : null, addedDate ? t('added_date_label', { date: addedDate }) : null].filter(Boolean).join(' · ')}
                         </Text>
                     ) : null}
                 </View>
-                {score ? <Text style={styles.score}>{score}</Text> : null}
+                {score ? <Text style={[styles.score, wide && styles.scoreWide]}>{score}</Text> : null}
                 <Icon name="chevron-forward" size={20} color={theme.colors.subtext} />
             </TouchableOpacity>
         );
-    }, [navigation, styles, theme, t, isAdmin]);
+    }, [navigation, styles, theme, t, isAdmin, wide, mine]);
 
     const handleCreateSearchBike = () => {
         const numeric = isNumeric(searchQuery);
@@ -152,34 +196,43 @@ const BikesListScreen = ({ navigation }) => {
 
     const renderHeader = () => (
         <>
+            {userToken ? (
+                <ViewTabs
+                    options={[
+                        { value: 'all', label: t('view_all_bikes') },
+                        { value: 'mine', label: t('view_rated_by_me') },
+                    ]}
+                    value={view}
+                    onChange={setView}
+                />
+            ) : null}
+            <View style={wide ? styles.controlsWide : null}>
             <Input
                 placeholder={t('search_list_placeholder')}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 clearButtonMode="while-editing"
                 leftIcon={<Icon name="search-outline" size={20} color={theme.colors.subtext} />}
-                containerStyle={styles.searchContainer}
+                containerStyle={wide ? styles.searchContainerWide : styles.searchContainer}
             />
-
-            <SortDropdown selectedSort={sortOption} onSortChange={setSortOption} />
+            <View style={wide ? styles.sortWide : null}>
+                <SortDropdown selectedSort={sortOption} onSortChange={setSortOption} />
+            </View>
+            </View>
             <View style={styles.listRule} />
         </>
     );
 
     return (
         <View style={styles.container}>
-            {loading && bikes.length === 0 ? (
-                <View style={styles.centerLoading}>
-                    <ActivityIndicator size="large" color={theme.colors.primary} />
-                </View>
-            ) : (
+            {(
                 <FlatList
                     style={{ width: '100%' }}
                     data={bikes}
                     keyExtractor={item => item.numerical_id.toString()}
                     renderItem={renderItem}
                     ListHeaderComponent={renderHeader}
-                    contentContainerStyle={styles.listContent}
+                    contentContainerStyle={[styles.listContent, { maxWidth: contentMax + GUTTER * 2 }]}
                     contentInsetAdjustmentBehavior="never"
                         automaticallyAdjustContentInsets={false}
                         automaticallyAdjustsScrollIndicatorInsets={false}
@@ -211,6 +264,13 @@ const BikesListScreen = ({ navigation }) => {
                             return null;
                         }}
                         ListEmptyComponent={() => {
+                            if (loading) {
+                                return (
+                                    <View style={styles.centerLoading}>
+                                        <ActivityIndicator size="large" color={theme.colors.primary} />
+                                    </View>
+                                );
+                            }
                             if (error) {
                                 return (
                                     <EmptyState
@@ -218,6 +278,21 @@ const BikesListScreen = ({ navigation }) => {
                                         title={t('error')}
                                         description={t('scan_lookup_failed')}
                                         action={<Button title={t('retry')} onPress={() => fetchBikes(true)} variant="primary" />}
+                                    />
+                                );
+                            }
+                            if (mine) {
+                                return searchQuery ? (
+                                    <EmptyState
+                                        icon="search-outline"
+                                        title={t('mine_no_match', { query: searchQuery })}
+                                    />
+                                ) : (
+                                    <EmptyState
+                                        icon="star-outline"
+                                        title={t('mine_empty_title')}
+                                        description={t('mine_empty_hint')}
+                                        action={<Button title={t('mine_empty_action')} onPress={() => navigation.navigate('Home')} variant="primary" />}
                                     />
                                 );
                             }
@@ -257,11 +332,39 @@ const createStyles = (theme) => StyleSheet.create({
     },
     listContent: {
         paddingBottom: theme.metrics.spacing.xxl,
-        paddingHorizontal: theme.metrics.spacing.lg,
+        paddingHorizontal: GUTTER,
         paddingTop: theme.metrics.spacing.lg,
-        maxWidth: 640,
         width: '100%',
         alignSelf: 'center',
+    },
+    controlsWide: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 24,
+    },
+    searchContainerWide: {
+        flex: 1,
+        marginBottom: 0,
+    },
+    sortWide: {
+        width: 360,
+    },
+    rowWide: {
+        minHeight: 104,
+        gap: 20,
+        paddingVertical: 16,
+    },
+    bikeNumberWide: {
+        fontSize: 30,
+        lineHeight: 34,
+    },
+    verdictWide: {
+        fontSize: 18,
+        lineHeight: 24,
+    },
+    scoreWide: {
+        fontSize: 24,
+        lineHeight: 28,
     },
     // The list opens on a grout rule, like the parts row on Bike details.
     listRule: {
@@ -301,6 +404,10 @@ const createStyles = (theme) => StyleSheet.create({
     verdict: {
         ...theme.typography.bodyBold,
         marginTop: 2,
+    },
+    myScore: {
+        fontFamily: theme.typography.captionBold.fontFamily,
+        color: theme.colors.text,
     },
     metaText: {
         ...theme.typography.small,

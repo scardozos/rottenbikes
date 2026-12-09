@@ -412,13 +412,15 @@ func expectJSONError(t *testing.T, r response) {
 // ---------------------------------------------------------------------------
 
 type bike struct {
-	NumericalID   string    `json:"numerical_id"`
-	HashID        *string   `json:"hash_id"`
-	IsElectric    bool      `json:"is_electric"`
-	WasScanned    bool      `json:"was_scanned"`
-	AverageRating *float64  `json:"average_rating"`
-	CreatedTS     time.Time `json:"created_ts"`
-	UpdatedTS     time.Time `json:"updated_ts"`
+	NumericalID   string     `json:"numerical_id"`
+	HashID        *string    `json:"hash_id"`
+	IsElectric    bool       `json:"is_electric"`
+	WasScanned    bool       `json:"was_scanned"`
+	AverageRating *float64   `json:"average_rating"`
+	CreatedTS     time.Time  `json:"created_ts"`
+	UpdatedTS     time.Time  `json:"updated_ts"`
+	MyRating      *int16     `json:"my_rating"`
+	MyRatedAt     *time.Time `json:"my_rated_at"`
 }
 
 type review struct {

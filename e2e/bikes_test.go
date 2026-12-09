@@ -158,6 +158,48 @@ func TestGetAndListBikes(t *testing.T) {
 	})
 }
 
+func TestListBikesRatedByMe(t *testing.T) {
+	rater, other := newUser(t), newUser(t)
+	rated := newBike(t, rater, "", false)
+	unrated := newBike(t, rater, "", false)
+	createReview(t, rater, rated.NumericalID, map[string]any{"overall": 2})
+	createReview(t, other, unrated.NumericalID, map[string]any{"overall": 5})
+
+	r := call(t, "GET", "/bikes?rated_by=me", "", nil)
+	if expectStatus(t, r, http.StatusUnauthorized) {
+		expectJSONError(t, r)
+	}
+	expectStatus(t, call(t, "GET", "/bikes?rated_by=someone", rater.Token, nil), http.StatusBadRequest)
+
+	r = call(t, "GET", "/bikes?rated_by=me", rater.Token, nil)
+	mustStatus(t, r, http.StatusOK)
+	mine := decode[[]bike](t, r)
+	if len(mine) != 1 || mine[0].NumericalID != rated.NumericalID {
+		t.Fatalf("rated_by=me: expected only %s, got %s", rated.NumericalID, r)
+	}
+	if mine[0].MyRating == nil || *mine[0].MyRating != 2 || mine[0].MyRatedAt == nil {
+		t.Errorf("rated_by=me: expected my_rating 2 and my_rated_at, got %s", r)
+	}
+
+	// The plain list never carries the viewer's own rating.
+	r = call(t, "GET", "/bikes?q="+rated.NumericalID, rater.Token, nil)
+	mustStatus(t, r, http.StatusOK)
+	for _, b := range decode[[]bike](t, r) {
+		if b.MyRating != nil || b.MyRatedAt != nil {
+			t.Errorf("GET /bikes leaked my_rating without rated_by: %s", r)
+		}
+	}
+
+	// Search and sort still apply inside the filter.
+	r = call(t, "GET", "/bikes?rated_by=me&q="+unrated.NumericalID, rater.Token, nil)
+	if expectStatus(t, r, http.StatusOK) && string(r.Body) != "[]\n" {
+		t.Errorf("rated_by=me with a search for an unrated bike should be empty: %s", r)
+	}
+	for _, sort := range []string{"rating", "most_reviewed", "recent"} {
+		expectStatus(t, call(t, "GET", "/bikes?rated_by=me&sort="+sort, rater.Token, nil), http.StatusOK)
+	}
+}
+
 func TestScanBike(t *testing.T) {
 	u := newUser(t)
 	hash := uniqueHash()

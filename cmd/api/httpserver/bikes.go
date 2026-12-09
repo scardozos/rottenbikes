@@ -34,7 +34,22 @@ func (s *HTTPServer) handleListBikes(w http.ResponseWriter, r *http.Request) {
 	viewer := s.optionalPoster(ctx, r)
 	includeTest := viewer != nil && viewer.IsTest
 
-	bikes, err := s.service.ListBikes(ctx, searchQuery, sortBy, limitVal, offsetVal, includeTest)
+	// rated_by=me lists only the bikes the signed-in viewer has reviewed.
+	var ratedBy int64
+	switch r.URL.Query().Get("rated_by") {
+	case "":
+	case "me":
+		if viewer == nil {
+			s.sendError(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		ratedBy = viewer.PosterID
+	default:
+		s.sendError(w, "rated_by must be 'me'", http.StatusBadRequest)
+		return
+	}
+
+	bikes, err := s.service.ListBikes(ctx, searchQuery, sortBy, limitVal, offsetVal, includeTest, ratedBy)
 	if err != nil {
 		zerolog.Ctx(r.Context()).Error().Err(err).Msg("list bikes error")
 		s.sendError(w, "internal server error", http.StatusInternalServerError)

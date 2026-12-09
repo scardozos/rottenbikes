@@ -24,7 +24,7 @@ type Service interface {
 	HealthCheck(ctx context.Context) error
 
 	// Bike
-	ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]Bike, error)
+	ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]Bike, error)
 	CreateBike(ctx context.Context, numericalID string, hashID *string, isElectric, wasScanned bool, creatorID int64, creatorIsTest bool) (*Bike, error)
 	GetBike(ctx context.Context, id string) (*Bike, error)
 	GetBikeByHash(ctx context.Context, hashID string, posterID int64) (*Bike, error)
@@ -134,8 +134,8 @@ func (s *service) HealthCheck(ctx context.Context) error {
 
 // Bike
 
-func (s *service) ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]Bike, error) {
-	return s.store.ListBikes(ctx, searchQuery, sortBy, limit, offset, includeTest)
+func (s *service) ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]Bike, error) {
+	return s.store.ListBikes(ctx, searchQuery, sortBy, limit, offset, includeTest, ratedBy)
 }
 
 func (s *service) CreateBike(ctx context.Context, numericalID string, hashID *string, isElectric, wasScanned bool, creatorID int64, creatorIsTest bool) (*Bike, error) {

@@ -40,6 +40,10 @@ type Bike struct {
 	AverageRating *float64  `db:"average_rating" json:"average_rating"`
 	CreatedAt     time.Time `db:"created_ts" json:"created_ts"`
 	UpdatedAt     time.Time `db:"updated_ts" json:"updated_ts"`
+	// MyRating and MyRatedAt are the viewer's own latest overall score for the
+	// bike and when it was given. Only set when listing with ratedBy.
+	MyRating  *int16     `json:"my_rating,omitempty"`
+	MyRatedAt *time.Time `json:"my_rated_at,omitempty"`
 }
 
 type BikeDetails struct {
@@ -50,13 +54,15 @@ type BikeDetails struct {
 }
 
 // ListBikes lists bikes. Test bikes (created by E2E test accounts) are only
-// included when includeTest is set, i.e. for a test account.
-func (s *Store) ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]Bike, error) {
+// included when includeTest is set, i.e. for a test account. A ratedBy > 0
+// keeps only bikes that poster has reviewed and fills MyRating/MyRatedAt from
+// their latest review; "recent" then sorts by when they rated it.
+func (s *Store) ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]Bike, error) {
 	if sortBy == "" {
 		sortBy = "recent" // default sort
 	}
 
-	rows, err := s.db.QueryContext(ctx, listBikesQuery, limit, offset, searchQuery, sortBy, includeTest)
+	rows, err := s.db.QueryContext(ctx, listBikesQuery, limit, offset, searchQuery, sortBy, includeTest, ratedBy)
 	if err != nil {
 		return nil, err
 	}
@@ -66,11 +72,19 @@ func (s *Store) ListBikes(ctx context.Context, searchQuery, sortBy string, limit
 	for rows.Next() {
 		var b Bike
 		var avgRating sql.NullFloat64
-		if err := rows.Scan(&b.NumericalID, &b.HashID, &b.IsElectric, &b.WasScanned, &b.CreatedAt, &b.UpdatedAt, &avgRating); err != nil {
+		var myRating sql.NullInt16
+		var myRatedAt sql.NullTime
+		if err := rows.Scan(&b.NumericalID, &b.HashID, &b.IsElectric, &b.WasScanned, &b.CreatedAt, &b.UpdatedAt, &avgRating, &myRating, &myRatedAt); err != nil {
 			return nil, err
 		}
 		if avgRating.Valid {
 			b.AverageRating = &avgRating.Float64
+		}
+		if myRating.Valid {
+			b.MyRating = &myRating.Int16
+		}
+		if myRatedAt.Valid {
+			b.MyRatedAt = &myRatedAt.Time
 		}
 		bikes = append(bikes, b)
 	}

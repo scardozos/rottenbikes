@@ -19,24 +19,58 @@ func TestListBikes(t *testing.T) {
 
 	ctx := context.Background()
 
+	cols := []string{"numerical_id", "hash_id", "is_electric", "was_scanned", "created_ts", "updated_ts", "average_rating", "my_rating", "my_rated_at"}
+
 	t.Run("success", func(t *testing.T) {
-		rows := sqlmock.NewRows([]string{"numerical_id", "hash_id", "is_electric", "was_scanned", "created_ts", "updated_ts", "average_rating"}).
-			AddRow("01", "hash1", true, true, time.Now(), time.Now(), 4.5).
-			AddRow("02", "hash2", false, false, time.Now(), time.Now(), nil)
+		rows := sqlmock.NewRows(cols).
+			AddRow("01", "hash1", true, true, time.Now(), time.Now(), 4.5, nil, nil).
+			AddRow("02", "hash2", false, false, time.Now(), time.Now(), nil, nil, nil)
 
 		mock.ExpectQuery(regexp.QuoteMeta(listBikesQuery)).
-			WithArgs(10, 0, "", "recent", false).
+			WithArgs(10, 0, "", "recent", false, int64(0)).
 			WillReturnRows(rows)
 
 		store := NewService(NewStore(db))
-		bikes, err := store.ListBikes(ctx, "", "recent", 10, 0, false)
+		bikes, err := store.ListBikes(ctx, "", "recent", 10, 0, false, 0)
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 		}
 		if len(bikes) != 2 {
 			t.Errorf("expected 2 bikes, got %d", len(bikes))
 		}
+		if bikes[0].MyRating != nil || bikes[0].MyRatedAt != nil {
+			t.Errorf("expected no viewer rating without ratedBy, got %v / %v", bikes[0].MyRating, bikes[0].MyRatedAt)
+		}
 	})
+
+	t.Run("rated_by_fills_viewer_rating", func(t *testing.T) {
+		ratedAt := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
+		rows := sqlmock.NewRows(cols).
+			AddRow("01", "hash1", true, true, time.Now(), time.Now(), 3.6, int16(2), ratedAt)
+
+		mock.ExpectQuery(regexp.QuoteMeta(listBikesQuery)).
+			WithArgs(20, 0, "", "recent", false, int64(7)).
+			WillReturnRows(rows)
+
+		store := NewService(NewStore(db))
+		bikes, err := store.ListBikes(ctx, "", "recent", 20, 0, false, 7)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(bikes) != 1 {
+			t.Fatalf("expected 1 bike, got %d", len(bikes))
+		}
+		if bikes[0].MyRating == nil || *bikes[0].MyRating != 2 {
+			t.Errorf("expected my_rating 2, got %v", bikes[0].MyRating)
+		}
+		if bikes[0].MyRatedAt == nil || !bikes[0].MyRatedAt.Equal(ratedAt) {
+			t.Errorf("expected my_rated_at %v, got %v", ratedAt, bikes[0].MyRatedAt)
+		}
+	})
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unmet expectations: %v", err)
+	}
 }
 
 func TestGetBikeByHash(t *testing.T) {

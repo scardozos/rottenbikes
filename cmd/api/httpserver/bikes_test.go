@@ -20,10 +20,61 @@ func strPtr(s string) *string {
 	return &s
 }
 
+func TestHandleListBikesRatedBy(t *testing.T) {
+	var gotRatedBy int64 = -1
+	mockService := &MockService{
+		ListBikesFunc: func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]domain.Bike, error) {
+			gotRatedBy = ratedBy
+			return []domain.Bike{}, nil
+		},
+		GetPosterByAPITokenFunc: func(ctx context.Context, token string) (*domain.AuthPoster, error) {
+			if token == "valid_token" {
+				return &domain.AuthPoster{PosterID: 42}, nil
+			}
+			return nil, errors.New("invalid token")
+		},
+	}
+	srv, err := New(mockService, &email.NoopSender{}, ":8080")
+	if err != nil {
+		t.Fatalf("failed to create server: %v", err)
+	}
+
+	cases := []struct {
+		name        string
+		url         string
+		token       string
+		wantStatus  int
+		wantRatedBy int64
+	}{
+		{"no_filter", "/bikes", "valid_token", http.StatusOK, 0},
+		{"me_signed_in", "/bikes?rated_by=me", "valid_token", http.StatusOK, 42},
+		{"me_signed_out", "/bikes?rated_by=me", "", http.StatusUnauthorized, -1},
+		{"me_bad_token", "/bikes?rated_by=me", "bogus", http.StatusUnauthorized, -1},
+		{"other_value", "/bikes?rated_by=7", "valid_token", http.StatusBadRequest, -1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotRatedBy = -1
+			req := httptest.NewRequest(http.MethodGet, tc.url, nil)
+			if tc.token != "" {
+				req.Header.Set("Authorization", "Bearer "+tc.token)
+			}
+			w := httptest.NewRecorder()
+			srv.server.Handler.ServeHTTP(w, req)
+			if w.Code != tc.wantStatus {
+				t.Fatalf("expected status %d, got %d", tc.wantStatus, w.Code)
+			}
+			if gotRatedBy != tc.wantRatedBy {
+				t.Errorf("expected ratedBy %d, got %d", tc.wantRatedBy, gotRatedBy)
+			}
+		})
+	}
+}
+
 func TestHandleListBikes(t *testing.T) {
 	var lastLimit, lastOffset int
 	mockService := &MockService{
-		ListBikesFunc: func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]domain.Bike, error) {
+		ListBikesFunc: func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]domain.Bike, error) {
 			lastLimit = limit
 			lastOffset = offset
 			return []domain.Bike{
@@ -54,7 +105,7 @@ func TestHandleListBikes(t *testing.T) {
 	})
 
 	t.Run("empty_list", func(t *testing.T) {
-		mockService.ListBikesFunc = func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]domain.Bike, error) {
+		mockService.ListBikesFunc = func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]domain.Bike, error) {
 			return nil, nil // Simulate empty DB returning nil
 		}
 
@@ -75,7 +126,7 @@ func TestHandleListBikes(t *testing.T) {
 	})
 
 	t.Run("pagination_params", func(t *testing.T) {
-		mockService.ListBikesFunc = func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]domain.Bike, error) {
+		mockService.ListBikesFunc = func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]domain.Bike, error) {
 			lastLimit = limit
 			lastOffset = offset
 			return []domain.Bike{}, nil
@@ -460,8 +511,6 @@ func TestHandleUpdateBike(t *testing.T) {
 		}
 	})
 }
-
-
 
 func TestHandleGetBikeDetails(t *testing.T) {
 	var lastLimit, lastOffset int

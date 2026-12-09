@@ -17,7 +17,7 @@ type MockService struct {
 	SearchPostersFunc                func(ctx context.Context, query string, limit int) ([]domain.PosterSummary, error)
 	PurgePosterFunc                  func(ctx context.Context, adminPosterID, targetPosterID int64) error
 	AdminDeleteBikeFunc              func(ctx context.Context, adminPosterID int64, bikeID string) error
-	ListBikesFunc                    func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]domain.Bike, error)
+	ListBikesFunc                    func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]domain.Bike, error)
 	CreateBikeFunc                   func(ctx context.Context, numericalID string, hashID *string, isElectric, wasScanned bool, creatorID int64, creatorIsTest bool) (*domain.Bike, error)
 	GetBikeFunc                      func(ctx context.Context, id string) (*domain.Bike, error)
 	GetBikeByHashFunc                func(ctx context.Context, hashID string, posterID int64) (*domain.Bike, error)
@@ -89,9 +89,9 @@ func (m *MockService) AdminDeleteBike(ctx context.Context, adminPosterID int64, 
 	return nil
 }
 
-func (m *MockService) ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]domain.Bike, error) {
+func (m *MockService) ListBikes(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]domain.Bike, error) {
 	if m.ListBikesFunc != nil {
-		return m.ListBikesFunc(ctx, searchQuery, sortBy, limit, offset, includeTest)
+		return m.ListBikesFunc(ctx, searchQuery, sortBy, limit, offset, includeTest, ratedBy)
 	}
 	return nil, nil
 }

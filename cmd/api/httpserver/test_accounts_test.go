@@ -26,7 +26,7 @@ func TestListBikesIncludesTestBikesOnlyForTestAccounts(t *testing.T) {
 			}
 			return nil, domain.ErrInvalidToken
 		},
-		ListBikesFunc: func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool) ([]domain.Bike, error) {
+		ListBikesFunc: func(ctx context.Context, searchQuery, sortBy string, limit, offset int, includeTest bool, ratedBy int64) ([]domain.Bike, error) {
 			gotIncludeTest = includeTest
 			return nil, nil
 		},

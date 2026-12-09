@@ -33,7 +33,7 @@ Authentication is passwordless: users get an email with a **magic link** and a 6
 
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/bikes` | List bikes. Supports `q` (search on numerical/hash id), `sort` (`recent` (default), `rating`, `most_reviewed`), `limit`, `offset`. Bikes created by E2E test accounts are left out unless the caller is a test account (an optional Bearer token is used for that; an invalid one is ignored). | No |
+| `GET` | `/bikes` | List bikes. Supports `q` (search on numerical/hash id), `sort` (`recent` (default), `rating`, `most_reviewed`), `limit`, `offset`. `rated_by=me` lists only bikes the caller has reviewed and adds `my_rating` (their latest overall score) and `my_rated_at` to each bike; `recent` then sorts by when they rated it. It needs a valid Bearer token (401 without one; any other value is 400). Bikes created by E2E test accounts are left out unless the caller is a test account (an optional Bearer token is used for that; an invalid one is ignored). | No (yes with `rated_by`) |
 | `POST` | `/bikes` | Create a new bike (`numerical_id`: 4–5 digits, leading zeros kept; E2E test accounts must use the reserved 6-digit range instead; optional alphanumeric `hash_id`; `is_electric`). Accepts `was_scanned` (client-declared origin flag for moderation). Duplicate id or hash: `409`. | **Yes** |
 | `GET` | `/bikes/{id}` | Get details of a specific bike. | No |
 | `PUT` | `/bikes/{id}` | Update a bike's `hash_id` / `is_electric`. Only the bike's creator can update it (others get `404`). `"hash_id": ""` clears it; a hash used by another bike returns `409`. | **Yes** |
