@@ -151,7 +151,7 @@ export default {
     no_bikes_available: 'No bikes available',
     new: 'New',
     bike_id_label: 'ID: {id}',
-    added_date_label: 'Added: {date}',
+    last_rated_label: 'Last rated {time}',
 
     // Confirm Login
     finish_login: 'Finish Logging In',

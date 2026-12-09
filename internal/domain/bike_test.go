@@ -19,12 +19,13 @@ func TestListBikes(t *testing.T) {
 
 	ctx := context.Background()
 
-	cols := []string{"numerical_id", "hash_id", "is_electric", "was_scanned", "created_ts", "updated_ts", "average_rating", "my_rating", "my_rated_at"}
+	cols := []string{"numerical_id", "hash_id", "is_electric", "was_scanned", "created_ts", "updated_ts", "average_rating", "my_rating", "my_rated_at", "last_rated_at"}
 
 	t.Run("success", func(t *testing.T) {
+		lastRated := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
 		rows := sqlmock.NewRows(cols).
-			AddRow("01", "hash1", true, true, time.Now(), time.Now(), 4.5, nil, nil).
-			AddRow("02", "hash2", false, false, time.Now(), time.Now(), nil, nil, nil)
+			AddRow("01", "hash1", true, true, time.Now(), time.Now(), 4.5, nil, nil, lastRated).
+			AddRow("02", "hash2", false, false, time.Now(), time.Now(), nil, nil, nil, nil)
 
 		mock.ExpectQuery(regexp.QuoteMeta(listBikesQuery)).
 			WithArgs(10, 0, "", "recent", false, int64(0)).
@@ -41,12 +42,18 @@ func TestListBikes(t *testing.T) {
 		if bikes[0].MyRating != nil || bikes[0].MyRatedAt != nil {
 			t.Errorf("expected no viewer rating without ratedBy, got %v / %v", bikes[0].MyRating, bikes[0].MyRatedAt)
 		}
+		if bikes[0].LastRatedAt == nil || !bikes[0].LastRatedAt.Equal(lastRated) {
+			t.Errorf("expected last_rated_at %v, got %v", lastRated, bikes[0].LastRatedAt)
+		}
+		if bikes[1].LastRatedAt != nil {
+			t.Errorf("expected no last_rated_at for an unreviewed bike, got %v", bikes[1].LastRatedAt)
+		}
 	})
 
 	t.Run("rated_by_fills_viewer_rating", func(t *testing.T) {
 		ratedAt := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 		rows := sqlmock.NewRows(cols).
-			AddRow("01", "hash1", true, true, time.Now(), time.Now(), 3.6, int16(2), ratedAt)
+			AddRow("01", "hash1", true, true, time.Now(), time.Now(), 3.6, int16(2), ratedAt, ratedAt)
 
 		mock.ExpectQuery(regexp.QuoteMeta(listBikesQuery)).
 			WithArgs(20, 0, "", "recent", false, int64(7)).

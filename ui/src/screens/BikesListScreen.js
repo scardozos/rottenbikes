@@ -23,6 +23,47 @@ const GUTTER = 16;
 const WIDE_MIN = 900;
 const WIDE_CONTENT = 760;
 
+// Admin meta line. The list shows hash IDs on every row or on none: each row
+// measures its full "ID · Added" text off-screen and reports when it can't fit
+// on one line, which hides IDs for the whole list (never a truncated ID).
+const FitMetaLine = ({ full, fallback, showFull, onOverflow, style }) => {
+    const [available, setAvailable] = useState(0);
+    const [needed, setNeeded] = useState(0);
+    const measured = available > 0 && needed > 0;
+    const overflows = measured && needed > available + 0.5;
+    useEffect(() => {
+        if (overflows) onOverflow();
+    }, [overflows, onOverflow]);
+    const measureAvailable = (e) => setAvailable(e.nativeEvent.layout.width);
+    const measureNeeded = (e) => setNeeded(e.nativeEvent.layout.width);
+    return (
+        <View onLayout={measureAvailable}>
+            <Text style={style} numberOfLines={1}>{showFull && measured && !overflows ? full : fallback}</Text>
+            <View
+                style={fitStyles.measure}
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                aria-hidden
+            >
+                <Text style={style} onLayout={measureNeeded}>{full}</Text>
+            </View>
+        </View>
+    );
+};
+
+const fitStyles = StyleSheet.create({
+    measure: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: 10000,
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        opacity: 0,
+    },
+});
+
 const BikesListScreen = ({ navigation, route }) => {
     const [bikes, setBikes] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -55,6 +96,10 @@ const BikesListScreen = ({ navigation, route }) => {
     }, [navigation, view]);
     const { width: windowWidth } = useViewport();
     const wide = windowWidth >= WIDE_MIN;
+    // Hash IDs show on all rows or none (see FitMetaLine); re-check on resize.
+    const [idsFit, setIdsFit] = useState(true);
+    useEffect(() => { setIdsFit(true); }, [windowWidth]);
+    const hideIds = useCallback(() => setIdsFit(false), []);
     const contentMax = wide ? WIDE_CONTENT : 640;
     // Line the header title up with the list's left edge.
     const titleInset = Math.max(0, (windowWidth - contentMax) / 2 - GUTTER);
@@ -141,14 +186,16 @@ const BikesListScreen = ({ navigation, route }) => {
         const number = t('bike_number', { numerical_id: item.numerical_id });
         const typeLabel = item.is_electric ? t('electric') : t('mechanical');
         const score = item.average_rating != null ? item.average_rating.toFixed(1) : null;
-        const addedDate = item.created_ts ? new Date(item.created_ts).toLocaleDateString() : '';
+        // When anyone last rated it: fresher than when the bike was added. Unrated bikes
+        // already say so in the verdict, so they get no line.
+        const lastRated = item.last_rated_at ? t('last_rated_label', { time: getRelativeTime(item.last_rated_at, t) }) : '';
         return (
             <TouchableOpacity
                 style={[styles.row, wide && styles.rowWide]}
                 onPress={() => navigation.navigate('BikeDetails', { bikeId: item.numerical_id })}
                 activeOpacity={0.6}
                 accessibilityRole="button"
-                accessibilityLabel={[number, typeLabel, verdict, score ? t('overall_out_of', { score }) : null].filter(Boolean).join(', ')}
+                accessibilityLabel={[number, typeLabel, verdict, score ? t('overall_out_of', { score }) : null, mine ? null : lastRated].filter(Boolean).join(', ')}
             >
                 <ConditionTile condition={condition} size={wide ? 72 : 52} />
                 <View style={styles.rowBody}>
@@ -172,17 +219,23 @@ const BikesListScreen = ({ navigation, route }) => {
                             <Text style={styles.myScore}>{t('my_rating_label', { score: Number(item.my_rating).toFixed(1) })}</Text>
                             {item.my_rated_at ? ` · ${getRelativeTime(item.my_rated_at, t)}` : ''}
                         </Text>
-                    ) : isAdmin ? (
-                        <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="middle">
-                            {[item.hash_id ? t('bike_id_label', { id: item.hash_id }) : null, addedDate ? t('added_date_label', { date: addedDate }) : null].filter(Boolean).join(' · ')}
-                        </Text>
+                    ) : isAdmin && item.hash_id ? (
+                        <FitMetaLine
+                            showFull={idsFit}
+                            onOverflow={hideIds}
+                            style={styles.metaText}
+                            full={[t('bike_id_label', { id: item.hash_id }), lastRated].filter(Boolean).join(' · ')}
+                            fallback={lastRated}
+                        />
+                    ) : lastRated ? (
+                        <Text style={styles.metaText} numberOfLines={1}>{lastRated}</Text>
                     ) : null}
                 </View>
                 {score ? <Text style={[styles.score, wide && styles.scoreWide]}>{score}</Text> : null}
                 <Icon name="chevron-forward" size={20} color={theme.colors.subtext} />
             </TouchableOpacity>
         );
-    }, [navigation, styles, theme, t, isAdmin, wide, mine]);
+    }, [navigation, styles, theme, t, isAdmin, wide, mine, idsFit, hideIds]);
 
     const handleCreateSearchBike = () => {
         const numeric = isNumeric(searchQuery);

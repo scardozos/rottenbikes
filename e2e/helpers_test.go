@@ -421,6 +421,7 @@ type bike struct {
 	UpdatedTS     time.Time  `json:"updated_ts"`
 	MyRating      *int16     `json:"my_rating"`
 	MyRatedAt     *time.Time `json:"my_rated_at"`
+	LastRatedAt   *time.Time `json:"last_rated_at"`
 }
 
 type review struct {

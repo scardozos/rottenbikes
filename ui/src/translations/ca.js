@@ -151,7 +151,7 @@ export default {
     no_bikes_available: 'No hi ha bicicletes disponibles',
     new: 'Nova',
     bike_id_label: 'ID: {id}',
-    added_date_label: 'Afegida: {date}',
+    last_rated_label: 'Última valoració {time}',
 
     // Confirm Login
     finish_login: 'Finalitzar Inici de Sessió',

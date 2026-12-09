@@ -7,7 +7,8 @@ SELECT
 	b.updated_ts,
 	ra.average_rating,
 	mine.my_rating,
-	mine.my_rated_at
+	mine.my_rated_at,
+	rs.max_created_ts AS last_rated_at
 FROM bikes b
 LEFT JOIN rating_aggregates ra 
 	ON b.numerical_id = ra.bike_numerical_id 
@@ -16,7 +17,7 @@ LEFT JOIN LATERAL (
     SELECT COUNT(*) as review_count, MAX(created_ts) as max_created_ts 
     FROM reviews r 
     WHERE r.bike_numerical_id = b.numerical_id
-) rs ON $4::text IN ('most_reviewed', 'recent')
+) rs ON TRUE
 -- The viewer's own latest review of the bike, only when filtering by rater ($6 > 0).
 LEFT JOIN LATERAL (
     SELECT rr.score AS my_rating, r.created_ts AS my_rated_at

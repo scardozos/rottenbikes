@@ -44,6 +44,8 @@ type Bike struct {
 	// bike and when it was given. Only set when listing with ratedBy.
 	MyRating  *int16     `json:"my_rating,omitempty"`
 	MyRatedAt *time.Time `json:"my_rated_at,omitempty"`
+	// When anyone last reviewed the bike (list only); absent when it has no reviews.
+	LastRatedAt *time.Time `json:"last_rated_at,omitempty"`
 }
 
 type BikeDetails struct {
@@ -73,8 +75,8 @@ func (s *Store) ListBikes(ctx context.Context, searchQuery, sortBy string, limit
 		var b Bike
 		var avgRating sql.NullFloat64
 		var myRating sql.NullInt16
-		var myRatedAt sql.NullTime
-		if err := rows.Scan(&b.NumericalID, &b.HashID, &b.IsElectric, &b.WasScanned, &b.CreatedAt, &b.UpdatedAt, &avgRating, &myRating, &myRatedAt); err != nil {
+		var myRatedAt, lastRatedAt sql.NullTime
+		if err := rows.Scan(&b.NumericalID, &b.HashID, &b.IsElectric, &b.WasScanned, &b.CreatedAt, &b.UpdatedAt, &avgRating, &myRating, &myRatedAt, &lastRatedAt); err != nil {
 			return nil, err
 		}
 		if avgRating.Valid {
@@ -85,6 +87,9 @@ func (s *Store) ListBikes(ctx context.Context, searchQuery, sortBy string, limit
 		}
 		if myRatedAt.Valid {
 			b.MyRatedAt = &myRatedAt.Time
+		}
+		if lastRatedAt.Valid {
+			b.LastRatedAt = &lastRatedAt.Time
 		}
 		bikes = append(bikes, b)
 	}

@@ -5,6 +5,7 @@ package e2e
 import (
 	"net/http"
 	"testing"
+	"time"
 )
 
 func TestCreateBike(t *testing.T) {
@@ -334,4 +335,30 @@ func TestTestBikesAreHidden(t *testing.T) {
 		mustStatus(t, call(t, "DELETE", "/auth/user", tester.Token, nil), http.StatusNoContent)
 		check(t)
 	})
+}
+
+func TestListBikesLastRatedAt(t *testing.T) {
+	u := newUser(t)
+	reviewed := newBike(t, u, "", false)
+	unreviewed := newBike(t, u, "", false)
+	createReview(t, u, reviewed.NumericalID, map[string]any{"overall": 4})
+
+	find := func(id string) *bike {
+		r := call(t, "GET", "/bikes?q="+id, u.Token, nil)
+		mustStatus(t, r, http.StatusOK)
+		for _, b := range decode[[]bike](t, r) {
+			if b.NumericalID == id {
+				return &b
+			}
+		}
+		t.Fatalf("bike %s not in GET /bikes?q=%s: %s", id, id, r)
+		return nil
+	}
+
+	if b := find(reviewed.NumericalID); b.LastRatedAt == nil || time.Since(*b.LastRatedAt) > time.Hour {
+		t.Errorf("reviewed bike: expected a recent last_rated_at, got %v", b.LastRatedAt)
+	}
+	if b := find(unreviewed.NumericalID); b.LastRatedAt != nil {
+		t.Errorf("unreviewed bike: expected no last_rated_at, got %v", b.LastRatedAt)
+	}
 }
