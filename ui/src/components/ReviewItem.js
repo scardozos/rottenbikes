@@ -1,412 +1,186 @@
 import React, { useContext } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Pressable, StyleSheet } from 'react-native';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
 import { AuthContext } from '../context/AuthContext';
 import { getRelativeTime } from '../utils/time';
+import { getCondition } from '../utils/ratings';
 import Icon from './Icon';
 import Badge from './Badge';
+import ConditionTile from './ConditionTile';
 
-const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit, showBikeId, onPressBike }) => {
+// One report in a list: a row between grout rules, like the bikes list, not a card.
+// Tapping it shows the full comment and the score for each part.
+const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit }) => {
     const { theme } = useContext(ThemeContext);
     const { t } = useContext(LanguageContext);
     const { userId } = useContext(AuthContext);
-
-    const subRatings = item.ratings ? Object.entries(item.ratings).filter(([key]) => key !== 'overall') : [];
     const styles = React.useMemo(() => createStyles(theme), [theme]);
-    const overallScore = Math.max(0, Math.min(5, Math.round(item.ratings?.overall || 0)));
 
-    if (showBikeId) {
-        return (
-            <View style={styles.card}>
-                {/* Dedicated Bike Header Row */}
-                <View style={styles.bikeCardHeader}>
-                    <TouchableOpacity
-                        style={styles.bikeHeaderLeft}
-                        onPress={onPressBike}
-                        disabled={!onPressBike}
-                        activeOpacity={0.7}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Bike ${item.bike_numerical_id}`}
-                    >
-                        <View style={styles.bikeIconBadge}>
-                            <Icon name="bicycle" size={16} color={theme.colors.primary} />
-                        </View>
-                        <Text style={styles.bikeNumber}>#{item.bike_numerical_id}</Text>
-                        {onPressBike && (
-                            <Icon name="chevron-forward" size={15} color={theme.colors.subtext} style={styles.bikeChevron} />
-                        )}
-                    </TouchableOpacity>
-
-                    <View style={styles.headerRight}>
-                        {onEdit && (
-                            <TouchableOpacity
-                                onPress={onEdit}
-                                style={styles.editBtn}
-                                accessibilityRole="button"
-                                accessibilityLabel={t('edit_review')}
-                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                            >
-                                <Icon name="create-outline" size={14} color={theme.colors.primary} />
-                                <Text style={styles.editText}>{t('edit')}</Text>
-                            </TouchableOpacity>
-                        )}
-                        {item.was_scanned && (
-                            <Badge
-                                label={t('qr_verified')}
-                                variant="success"
-                                size="sm"
-                                icon={<Icon name="qr-code-outline" size={11} color={theme.colors.success} />}
-                            />
-                        )}
-                        <Text style={styles.timeText}>{getRelativeTime(item.created_at, t)}</Text>
-                    </View>
-                </View>
-
-                {/* Rating & Expand Section */}
-                <TouchableOpacity
-                    style={styles.bodyTouchable}
-                    onPress={onToggle}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isExpanded }}
-                >
-                    <View style={styles.ratingRowWithBike}>
-                        <View style={styles.starsRow}>
-                            {[1, 2, 3, 4, 5].map((i) => (
-                                <Icon
-                                    key={i}
-                                    name={i <= overallScore ? 'star' : 'star-outline'}
-                                    size={16}
-                                    color={i <= overallScore ? theme.colors.star : theme.colors.border}
-                                    style={styles.starIcon}
-                                />
-                            ))}
-                            {item.ratings?.overall != null && (
-                                <Text style={styles.scoreText}>{item.ratings.overall.toFixed(1)}</Text>
-                            )}
-                        </View>
-
-                        {subRatings.length > 0 && (
-                            <View style={styles.subRatingsToggle}>
-                                <Text style={styles.subRatingsToggleText}>{t('ratings')}</Text>
-                                <Icon
-                                    name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                                    size={14}
-                                    color={theme.colors.subtext}
-                                />
-                            </View>
-                        )}
-                    </View>
-
-                    {/* Comment Body */}
-                    {item.comment ? (
-                        <Text style={styles.commentText} numberOfLines={isExpanded ? undefined : 3}>
-                            {item.comment}
-                        </Text>
-                    ) : null}
-
-                    {/* Expanded Sub-Ratings */}
-                    {isExpanded && subRatings.length > 0 && (
-                        <View style={styles.subRatingsContainer}>
-                            <Text style={styles.subRatingsHeader}>{t('ratings')}</Text>
-                            <View style={styles.subRatingsGrid}>
-                                {subRatings.map(([key, score]) => (
-                                    <View key={key} style={styles.subRatingItem}>
-                                        <Text style={styles.subRatingLabel} numberOfLines={1}>{t(key) || key}</Text>
-                                        <View style={styles.subRatingScoreRow}>
-                                            <Text style={styles.subRatingScore}>{score} </Text>
-                                            <Icon name="star" size={12} color={theme.colors.star} />
-                                        </View>
-                                    </View>
-                                ))}
-                            </View>
-                        </View>
-                    )}
-                </TouchableOpacity>
-            </View>
-        );
-    }
+    const parts = item.ratings ? Object.entries(item.ratings).filter(([key]) => key !== 'overall') : [];
+    const overall = item.ratings?.overall;
+    const filledStars = Math.max(0, Math.min(5, Math.round(overall || 0)));
+    const author = item.poster_username || t('anonymous');
+    const canEdit = item.poster_id === userId && onEdit;
+    const canExpand = parts.length > 0 || !!item.comment;
 
     return (
-        <View style={styles.card}>
-            {/* Header Row */}
+        <Pressable
+            style={styles.row}
+            onPress={canExpand ? onToggle : undefined}
+            disabled={!canExpand}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isExpanded }}
+            accessibilityLabel={`${t('review_by')} ${author}. ${overall != null ? `${overall.toFixed(1)} / 5` : ''}`}
+        >
             <View style={styles.headerRow}>
-                <View style={styles.ratingGroup}>
-                    <View style={styles.starsRow}>
-                        {[1, 2, 3, 4, 5].map((i) => (
-                            <Icon
-                                key={i}
-                                name={i <= overallScore ? 'star' : 'star-outline'}
-                                size={16}
-                                color={i <= overallScore ? theme.colors.star : theme.colors.border}
-                                style={styles.starIcon}
-                            />
-                        ))}
-                    </View>
-                    {item.ratings?.overall != null && (
-                        <Text style={styles.scoreText}>{item.ratings.overall.toFixed(1)}</Text>
-                    )}
+                <View style={styles.stars}>
+                    {[1, 2, 3, 4, 5].map((i) => (
+                        <Icon
+                            key={i}
+                            name={i <= filledStars ? 'star' : 'star-outline'}
+                            size={16}
+                            color={i <= filledStars ? theme.colors.star : theme.colors.border}
+                        />
+                    ))}
+                    {overall != null && <Text style={styles.score}>{overall.toFixed(1)}</Text>}
                 </View>
 
                 <View style={styles.headerRight}>
-                    {item.poster_id === userId && onEdit && (
+                    <Text style={styles.time}>{getRelativeTime(item.created_at, t)}</Text>
+                    {canEdit && (
                         <TouchableOpacity
                             onPress={onEdit}
-                            style={styles.editBtn}
+                            style={styles.editButton}
                             accessibilityRole="button"
                             accessibilityLabel={t('edit_review')}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                         >
-                            <Icon name="create-outline" size={14} color={theme.colors.primary} />
+                            <Icon name="create-outline" size={15} color={theme.colors.primary} />
                             <Text style={styles.editText}>{t('edit')}</Text>
                         </TouchableOpacity>
                     )}
-                    <Text style={styles.timeText}>{getRelativeTime(item.created_at, t)}</Text>
-                    <TouchableOpacity onPress={onToggle} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                    {canExpand && (
                         <Icon
                             name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                            size={15}
+                            size={18}
                             color={theme.colors.subtext}
-                            style={styles.chevron}
-                        />
-                    </TouchableOpacity>
-                </View>
-            </View>
-
-            <TouchableOpacity
-                style={styles.bodyTouchable}
-                onPress={onToggle}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: isExpanded }}
-                accessibilityLabel={`${t('review_by')} ${item.poster_username || t('anonymous')}. ${item.ratings?.overall || 0} ${t('stars')}.`}
-            >
-                {/* Comment Body */}
-                {item.comment ? (
-                    <Text style={styles.commentText} numberOfLines={isExpanded ? undefined : 3}>
-                        {item.comment}
-                    </Text>
-                ) : null}
-
-                {/* Expanded Sub-Ratings */}
-                {isExpanded && subRatings.length > 0 && (
-                    <View style={styles.subRatingsContainer}>
-                        <Text style={styles.subRatingsHeader}>{t('ratings')}</Text>
-                        <View style={styles.subRatingsGrid}>
-                            {subRatings.map(([key, score]) => (
-                                <View key={key} style={styles.subRatingItem}>
-                                    <Text style={styles.subRatingLabel} numberOfLines={1}>{t(key) || key}</Text>
-                                    <View style={styles.subRatingScoreRow}>
-                                        <Text style={styles.subRatingScore}>{score} </Text>
-                                        <Icon name="star" size={12} color={theme.colors.star} />
-                                    </View>
-                                </View>
-                            ))}
-                        </View>
-                    </View>
-                )}
-
-                {/* Footer Row */}
-                <View style={styles.footerRow}>
-                    <View style={styles.userGroup}>
-                        <Icon name="person-circle-outline" size={16} color={theme.colors.subtext} />
-                        <Text style={styles.userText}>{item.poster_username || t('anonymous')}</Text>
-                    </View>
-                    {item.was_scanned && (
-                        <Badge
-                            label={t('qr_verified')}
-                            variant="success"
-                            size="sm"
-                            icon={<Icon name="qr-code-outline" size={11} color={theme.colors.success} />}
                         />
                     )}
                 </View>
-            </TouchableOpacity>
-        </View>
+            </View>
+
+            {item.comment ? (
+                <Text style={styles.comment} numberOfLines={isExpanded ? undefined : 3}>
+                    {item.comment}
+                </Text>
+            ) : null}
+
+            {isExpanded && parts.length > 0 && (
+                <View style={styles.parts}>
+                    {parts.map(([key, score]) => (
+                        <View key={key} style={styles.part}>
+                            <ConditionTile condition={getCondition(score)} size={28} />
+                            <Text style={styles.partLabel} numberOfLines={1}>{t(key) || key}</Text>
+                            <Text style={styles.partScore}>{score}</Text>
+                        </View>
+                    ))}
+                </View>
+            )}
+
+            <View style={styles.footerRow}>
+                <Text style={styles.author} numberOfLines={1}>{author}</Text>
+                {item.was_scanned && (
+                    <Badge
+                        label={t('qr_verified')}
+                        variant="success"
+                        size="sm"
+                        icon={<Icon name="qr-code-outline" size={11} color={theme.colors.success} />}
+                    />
+                )}
+            </View>
+        </Pressable>
     );
 });
 
 const createStyles = (theme) => StyleSheet.create({
-    card: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.lg || 16,
-        marginBottom: theme?.metrics?.spacing?.md || 12,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.sm || {}),
-    },
-    bikeCardHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingBottom: 10,
-        marginBottom: 10,
+    row: {
+        paddingVertical: 14,
         borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border + '60',
-    },
-    bikeHeaderLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    bikeIconBadge: {
-        width: 30,
-        height: 30,
-        borderRadius: theme?.metrics?.radii?.sm || 8,
-        backgroundColor: theme.colors.primary + '18',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 8,
-    },
-    bikeNumber: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: theme.colors.text,
-    },
-    bikeChevron: {
-        marginLeft: 4,
-    },
-    bodyTouchable: {
-        width: '100%',
-    },
-    ratingRowWithBike: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 6,
-    },
-    subRatingsToggle: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: theme?.metrics?.radii?.sm || 8,
-        backgroundColor: theme.colors.inputBackground,
-    },
-    subRatingsToggleText: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: theme.colors.subtext,
+        borderBottomColor: theme.colors.border,
     },
     headerRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: 8,
+        gap: 8,
     },
-    ratingGroup: {
+    stars: {
         flexDirection: 'row',
         alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: 6,
+        gap: 2,
     },
-    starsRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    starIcon: {
-        marginRight: 2,
-    },
-    scoreText: {
-        fontSize: 14,
-        fontWeight: '700',
+    score: {
+        ...theme.typography.captionBold,
         color: theme.colors.text,
-        marginLeft: 2,
+        marginLeft: 6,
     },
     headerRight: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
+        gap: 12,
     },
-    editBtn: {
+    time: {
+        ...theme.typography.small,
+        color: theme.colors.subtext,
+    },
+    editButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 3,
-        paddingVertical: 3,
-        paddingHorizontal: 8,
-        borderRadius: theme?.metrics?.radii?.sm || 8,
-        backgroundColor: theme.colors.primary + '18',
+        gap: 4,
+        minHeight: 24,
     },
     editText: {
+        ...theme.typography.captionBold,
         color: theme.colors.primary,
-        fontSize: 12,
-        fontWeight: 'bold',
     },
-    timeText: {
-        fontSize: 12,
-        color: theme.colors.subtext,
-    },
-    chevron: {
-        marginLeft: 2,
-    },
-    commentText: {
-        fontSize: 14,
-        lineHeight: 20,
+    comment: {
+        ...theme.typography.body,
         color: theme.colors.text,
-        marginVertical: 6,
-    },
-    subRatingsContainer: {
         marginTop: 8,
-        marginBottom: 8,
-        backgroundColor: theme.colors.inputBackground,
-        padding: 10,
-        borderRadius: theme?.metrics?.radii?.md || 12,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
     },
-    subRatingsHeader: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: theme.colors.subtext,
-        marginBottom: 6,
-        textTransform: 'uppercase',
-        letterSpacing: 0.5,
-    },
-    subRatingsGrid: {
+    parts: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        rowGap: 6,
+        rowGap: 12,
+        marginTop: 14,
     },
-    subRatingItem: {
+    part: {
         width: '50%',
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingRight: 8,
+        gap: 10,
+        paddingRight: 16,
     },
-    subRatingLabel: {
-        fontSize: 12,
+    partLabel: {
+        ...theme.typography.body,
+        flex: 1,
         color: theme.colors.subtext,
     },
-    subRatingScoreRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    subRatingScore: {
-        fontSize: 12,
-        fontWeight: 'bold',
+    partScore: {
+        ...theme.typography.bodyBold,
         color: theme.colors.text,
     },
     footerRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
-        marginTop: 6,
-        paddingTop: 8,
-        borderTopWidth: 1,
-        borderTopColor: theme.colors.border + '50',
+        gap: 8,
+        marginTop: 8,
     },
-    userGroup: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    userText: {
-        fontSize: 12,
+    author: {
+        ...theme.typography.small,
         color: theme.colors.subtext,
-        fontStyle: 'italic',
+        flexShrink: 1,
     },
 });
 

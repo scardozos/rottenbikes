@@ -135,24 +135,24 @@ const BikeDetailsScreen = ({ route, navigation }) => {
         const doDelete = async () => {
             try {
                 await api.delete(`/admin/bikes/${bike.numerical_id}`);
-                showToast('Bike deleted successfully.', 'success');
+                showToast(t('bike_deleted_success'), 'success');
                 navigation.navigate('Home');
             } catch (e) {
-                showToast(e.response?.data?.error || 'Failed to delete bike.', 'error');
+                showToast(e.response?.data?.error || t('bike_delete_failed'), 'error');
             }
         };
 
         if (Platform.OS === 'web') {
-            if (window.confirm(`Are you sure you want to delete bike ${bike.numerical_id}? This will also delete all of its reviews.`)) {
+            if (window.confirm(t('admin_delete_bike_confirm', { id: bike.numerical_id }))) {
                 doDelete();
             }
         } else {
             Alert.alert(
-                'Delete Bike',
+                t('admin_delete_bike'),
                 `Are you sure you want to delete bike ${bike.numerical_id}? This will also delete all of its reviews.`,
                 [
                     { text: t('cancel'), style: 'cancel' },
-                    { text: 'Delete', style: 'destructive', onPress: doDelete }
+                    { text: t('delete'), style: 'destructive', onPress: doDelete }
                 ]
             );
         }
@@ -186,12 +186,18 @@ const BikeDetailsScreen = ({ route, navigation }) => {
 
                 // A verdict that changed since this device last saw the bike stays marked
                 // for this visit. Stored locally only; nothing leaves the device.
+                // Best effort: a storage failure must never break loading the bike.
+                // Keys use "." because native SecureStore allows only [A-Za-z0-9._-].
                 const overallAgg = ratings.find(r => r.subcategory === 'overall' && r.window === defaultWindow);
                 const condition = getCondition(overallAgg ? overallAgg.average_rating : null);
-                const key = `seenVerdict:${details.numerical_id || targetId}`;
-                const seen = await storage.getItem(key);
-                setVerdictChanged(!!seen && !!condition && seen !== condition);
-                if (condition) await storage.setItem(key, condition);
+                const key = `seenVerdict.${details.numerical_id || targetId}`;
+                try {
+                    const seen = await storage.getItem(key);
+                    setVerdictChanged(!!seen && !!condition && seen !== condition);
+                    if (condition) await storage.setItem(key, condition);
+                } catch (storageError) {
+                    console.warn('Could not remember the verdict for this bike', storageError);
+                }
             }
         } catch (e) {
             console.error("Failed to fetch bike details", e);
@@ -491,7 +497,12 @@ const BikeDetailsScreen = ({ route, navigation }) => {
 
                         <View style={styles.modalHeader}>
                             <Text style={styles.modalTitle}>{t('all_reviews')}</Text>
-                            <TouchableOpacity onPress={closeModal} style={styles.closeButton}>
+                            <TouchableOpacity
+                                onPress={closeModal}
+                                style={styles.closeButton}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('close')}
+                            >
                                 <Icon name="close" size={24} color={theme.colors.text} />
                             </TouchableOpacity>
                         </View>
@@ -501,11 +512,14 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                             <TouchableOpacity
                                 style={[styles.modalSortChip, sortBy === 'date' && styles.modalSortChipActive]}
                                 onPress={() => setSortBy('date')}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: sortBy === 'date' }}
+                                aria-selected={sortBy === 'date'}
                             >
                                 <Icon
                                     name="time-outline"
                                     size={14}
-                                    color={sortBy === 'date' ? theme.colors.buttonText : theme.colors.subtext}
+                                    color={sortBy === 'date' ? theme.colors.buttonText : theme.colors.text}
                                 />
                                 <Text style={[styles.modalSortText, sortBy === 'date' && styles.modalSortTextActive]}>
                                     {t('sort_date')}
@@ -513,13 +527,16 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                             </TouchableOpacity>
 
                             <TouchableOpacity
-                                style={[styles.modalSortChip, sortBy === 'rating' && styles.modalSortChipActive]}
+                                style={[styles.modalSortChip, styles.modalSortChipLast, sortBy === 'rating' && styles.modalSortChipActive]}
                                 onPress={() => setSortBy('rating')}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: sortBy === 'rating' }}
+                                aria-selected={sortBy === 'rating'}
                             >
                                 <Icon
                                     name="star-outline"
                                     size={14}
-                                    color={sortBy === 'rating' ? theme.colors.buttonText : theme.colors.subtext}
+                                    color={sortBy === 'rating' ? theme.colors.buttonText : theme.colors.text}
                                 />
                                 <Text style={[styles.modalSortText, sortBy === 'rating' && styles.modalSortTextActive]}>
                                     {t('sort_rating')}
@@ -529,6 +546,8 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                             <TouchableOpacity
                                 style={styles.modalOrderToggle}
                                 onPress={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${t('sort_order_label')}: ${t(sortOrder === 'asc' ? 'sort_ascending' : 'sort_descending')}`}
                             >
                                 <Icon name={sortOrder === 'asc' ? 'arrow-up' : 'arrow-down'} size={16} color={theme.colors.text} />
                             </TouchableOpacity>
@@ -762,7 +781,9 @@ const createStyles = (theme) => StyleSheet.create({
         ...theme.typography.label,
         color: theme.colors.subtext,
         marginTop: 20,
-        marginBottom: 4,
+        paddingBottom: 8,
+        borderBottomWidth: 2,
+        borderBottomColor: theme.colors.rule,
     },
     emptyText: {
         color: theme.colors.subtext,
@@ -798,14 +819,19 @@ const createStyles = (theme) => StyleSheet.create({
         right: 0,
         backgroundColor: 'rgba(0,0,0,0.5)',
     },
+    // Same width as the page content on wide screens; square-ish corners and a grout
+    // rule on top instead of a big rounded, shadowed sheet.
     modalContent: {
         backgroundColor: theme.colors.background,
-        borderTopLeftRadius: theme?.metrics?.radii?.xl || 24,
-        borderTopRightRadius: theme?.metrics?.radii?.xl || 24,
+        borderTopLeftRadius: theme.metrics.radii.md,
+        borderTopRightRadius: theme.metrics.radii.md,
+        borderTopWidth: 2,
+        borderTopColor: theme.colors.rule,
         height: '80%',
-        paddingHorizontal: theme?.metrics?.spacing?.lg || 16,
-        paddingBottom: theme?.metrics?.spacing?.lg || 16,
-        ...(theme?.shadows?.lg || {}),
+        width: '100%',
+        maxWidth: CONTENT_MAX,
+        alignSelf: 'center',
+        paddingHorizontal: theme.metrics.spacing.lg,
     },
     dragHandleContainer: {
         alignItems: 'center',
@@ -821,55 +847,69 @@ const createStyles = (theme) => StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingBottom: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
         marginBottom: 12,
     },
     modalTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
+        ...theme.typography.h2,
         color: theme.colors.text,
     },
     closeButton: {
-        padding: 4,
+        width: 44,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: -10,
     },
+    // Segmented like the bikes list sort control.
     modalSortRow: {
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginBottom: 14,
+        alignItems: 'stretch',
+        paddingBottom: 12,
+        borderBottomWidth: 2,
+        borderBottomColor: theme.colors.rule,
     },
     modalSortChip: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
-        backgroundColor: theme.colors.card,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
+        justifyContent: 'center',
+        minHeight: 44,
+        paddingHorizontal: 14,
         gap: 6,
+        backgroundColor: theme.colors.card,
+        borderWidth: 1.5,
+        borderRightWidth: 0,
+        borderColor: theme.colors.fieldBorder,
+        borderTopLeftRadius: theme.metrics.radii.md,
+        borderBottomLeftRadius: theme.metrics.radii.md,
+    },
+    modalSortChipLast: {
+        borderRightWidth: 1.5,
+        borderTopLeftRadius: 0,
+        borderBottomLeftRadius: 0,
+        borderTopRightRadius: theme.metrics.radii.md,
+        borderBottomRightRadius: theme.metrics.radii.md,
     },
     modalSortChipActive: {
         backgroundColor: theme.colors.primary,
         borderColor: theme.colors.primary,
     },
     modalSortText: {
-        fontSize: 13,
-        color: theme.colors.subtext,
-        fontWeight: '500',
+        ...theme.typography.captionBold,
+        color: theme.colors.text,
     },
     modalSortTextActive: {
         color: theme.colors.buttonText,
-        fontWeight: 'bold',
     },
     modalOrderToggle: {
-        padding: 8,
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
+        marginLeft: 8,
+        width: 44,
+        minHeight: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
         backgroundColor: theme.colors.card,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
+        borderWidth: 1.5,
+        borderColor: theme.colors.fieldBorder,
+        borderRadius: theme.metrics.radii.md,
     },
     modalListContent: {
         paddingBottom: 40,

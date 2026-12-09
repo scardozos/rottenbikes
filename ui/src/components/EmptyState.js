@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import Icon from './Icon';
 
+// A quiet, centred message for an empty list: icon, heading, hint, optional action.
 const EmptyState = ({
     icon = 'file-tray-outline',
     title,
@@ -14,24 +15,22 @@ const EmptyState = ({
 
     return (
         <View style={[styles.container, style]}>
-            <View style={[styles.iconContainer, { backgroundColor: theme.colors.card }]}>
-                {typeof icon === 'string' ? (
-                    <Icon name={icon} size={48} color={theme.colors.subtext} />
-                ) : (
-                    icon
-                )}
-            </View>
+            {typeof icon === 'string' ? (
+                <Icon name={icon} size={36} color={theme.colors.subtext} style={styles.icon} />
+            ) : (
+                <View style={styles.icon}>{icon}</View>
+            )}
             {title && (
-                <Text style={[styles.title, { color: theme.colors.text }]}>
+                <Text style={[styles.text, theme.typography.h3, { color: theme.colors.text }]}>
                     {title}
                 </Text>
             )}
             {description && (
-                <Text style={[styles.description, { color: theme.colors.subtext }]}>
+                <Text style={[styles.text, styles.description, theme.typography.body, { color: theme.colors.subtext }]}>
                     {description}
                 </Text>
             )}
-            {action && <View style={styles.actionContainer}>{action}</View>}
+            {action && <View style={styles.action}>{action}</View>}
         </View>
     );
 };
@@ -40,31 +39,22 @@ const styles = StyleSheet.create({
     container: {
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 32,
+        paddingVertical: 40,
+        paddingHorizontal: 24,
         width: '100%',
     },
-    iconContainer: {
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 16,
+    icon: {
+        marginBottom: 12,
     },
-    title: {
-        fontSize: 18,
-        fontWeight: 'bold',
+    text: {
         textAlign: 'center',
-        marginBottom: 8,
+        maxWidth: 420,
     },
     description: {
-        fontSize: 14,
-        textAlign: 'center',
-        lineHeight: 20,
-        marginBottom: 16,
+        marginTop: 6,
     },
-    actionContainer: {
-        marginTop: 8,
+    action: {
+        marginTop: 20,
     },
 });
 

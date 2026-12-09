@@ -25,8 +25,8 @@ export default function App() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <ThemeProvider>
-          <ToastProvider>
-            <LanguageProvider>
+          <LanguageProvider>
+            <ToastProvider>
               <AuthProvider>
                 <SessionProvider>
                   <OnboardingGate>
@@ -34,8 +34,8 @@ export default function App() {
                   </OnboardingGate>
                 </SessionProvider>
               </AuthProvider>
-            </LanguageProvider>
-          </ToastProvider>
+            </ToastProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

@@ -32,33 +32,26 @@ const HealthTrendBadge = ({ aggregates, subcategory = 'overall' }) => {
         color = theme.colors.danger || theme.colors.error;
     }
 
+    // A plain arrow and label in the trend colour: no pill.
     return (
-        <View style={[styles.badge, { borderColor: color, backgroundColor: color + '1A' }]}>
-            <Icon name={iconName} size={14} color={color} style={styles.icon} />
+        <View style={styles.trend}>
+            <Icon name={iconName} size={16} color={color} />
             <Text style={[styles.label, { color }]}>{label}</Text>
         </View>
     );
 };
 
 const createStyles = (theme) => StyleSheet.create({
-    badge: {
+    trend: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 12,
-        borderWidth: 1,
+        gap: 4,
         alignSelf: 'flex-start',
-        marginTop: 5,
-    },
-    icon: {
-        fontSize: 12,
-        marginRight: 4,
+        marginTop: 6,
     },
     label: {
-        fontSize: 12,
-        fontWeight: 'bold',
-    }
+        ...theme.typography.captionBold,
+    },
 });
 
 export default HealthTrendBadge;
