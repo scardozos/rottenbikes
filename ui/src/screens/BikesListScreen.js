@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useEffect, useState, useContext, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Platform, RefreshControl } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
 import api from '../services/api';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
@@ -9,7 +9,9 @@ import { isNumeric } from '../utils/validation';
 import { uniqueBy } from '../utils/reviews';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
-import Badge from '../components/Badge';
+import ConditionTile from '../components/ConditionTile';
+import { AuthContext } from '../context/AuthContext';
+import { getCondition } from '../utils/ratings';
 import Input from '../components/Input';
 import EmptyState from '../components/EmptyState';
 
@@ -25,6 +27,7 @@ const BikesListScreen = ({ navigation }) => {
     const [error, setError] = useState(false);
     const { theme } = useContext(ThemeContext);
     const { t } = useContext(LanguageContext);
+    const { isAdmin } = useContext(AuthContext);
 
     const fetchBikes = async (isRefresh = false) => {
         if (loadingMore && !isRefresh) return;
@@ -93,61 +96,48 @@ const BikesListScreen = ({ navigation }) => {
     const styles = React.useMemo(() => createStyles(theme), [theme]);
 
     const renderItem = useCallback(({ item }) => {
+        const condition = getCondition(item.average_rating);
+        const verdict = condition ? t(`verdict_${condition}`) : t('verdict_none');
+        const number = t('bike_number', { numerical_id: item.numerical_id });
+        const typeLabel = item.is_electric ? t('electric') : t('mechanical');
+        const score = item.average_rating != null ? item.average_rating.toFixed(1) : null;
         const addedDate = item.created_ts ? new Date(item.created_ts).toLocaleDateString() : '';
         return (
-        <TouchableOpacity
-            style={styles.card}
-            onPress={() => navigation.navigate('BikeDetails', { bikeId: item.numerical_id })}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={`Bike ${item.numerical_id}`}
-        >
-            <View style={styles.cardLeft}>
-                <View style={[styles.bikeIconContainer, item.is_electric ? styles.electricIconBg : styles.mechanicalIconBg]}>
-                    <Icon
-                        name={item.is_electric ? 'flash' : 'bicycle'}
-                        size={24}
-                        color={item.is_electric ? theme.colors.warning : theme.colors.primary}
-                    />
-                </View>
-                <View style={styles.cardContent}>
-                    <View style={styles.cardHeaderRow}>
-                        <Text style={styles.bikeNumber}>#{item.numerical_id}</Text>
-                        <View style={[styles.typeBadge, item.is_electric ? styles.electricBadge : styles.mechanicalBadge]}>
-                            <Text style={[styles.typeText, { color: item.is_electric ? theme.colors.warning : theme.colors.primary }]}>
-                                {item.is_electric ? t('electric') : t('mechanical')}
-                            </Text>
-                        </View>
+            <TouchableOpacity
+                style={styles.row}
+                onPress={() => navigation.navigate('BikeDetails', { bikeId: item.numerical_id })}
+                activeOpacity={0.6}
+                accessibilityRole="button"
+                accessibilityLabel={[number, typeLabel, verdict, score ? t('overall_out_of', { score }) : null].filter(Boolean).join(', ')}
+            >
+                <ConditionTile condition={condition} size={52} />
+                <View style={styles.rowBody}>
+                    <View style={styles.rowTitleLine}>
+                        <Text style={styles.bikeNumber} numberOfLines={1}>{number}</Text>
+                        <Icon
+                            name={item.is_electric ? 'flash' : 'bicycle'}
+                            size={14}
+                            color={theme.colors.subtext}
+                        />
+                        <Text style={styles.typeText} numberOfLines={1}>{typeLabel}</Text>
                     </View>
-
-                    <Text style={styles.hashText} numberOfLines={1} ellipsizeMode="middle">
-                        {t('bike_id_label', { id: item.hash_id || '—' })}
+                    <Text
+                        style={[styles.verdict, { color: condition ? theme.colors.condition[`${condition}Text`] : theme.colors.subtext }]}
+                        numberOfLines={1}
+                    >
+                        {verdict}
                     </Text>
-                    {addedDate ? (
-                        <Text style={styles.dateText}>{t('added_date_label', { date: addedDate })}</Text>
+                    {isAdmin ? (
+                        <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="middle">
+                            {[item.hash_id ? t('bike_id_label', { id: item.hash_id }) : null, addedDate ? t('added_date_label', { date: addedDate }) : null].filter(Boolean).join(' · ')}
+                        </Text>
                     ) : null}
                 </View>
-            </View>
-
-            <View style={styles.cardRight}>
-                {item.average_rating != null ? (
-                    <Badge
-                        variant="warning"
-                        size="md"
-                        icon={<Icon name="star" size={13} color={theme.colors.warning} />}
-                        label={item.average_rating.toFixed(1)}
-                    />
-                ) : (
-                    <Badge
-                        variant="default"
-                        size="md"
-                        label={t('new')}
-                    />
-                )}
-                <Icon name="chevron-forward" size={20} color={theme.colors.subtext} style={styles.chevron} />
-            </View>
-        </TouchableOpacity>
-    )}, [navigation, styles, theme, t]);
+                {score ? <Text style={styles.score}>{score}</Text> : null}
+                <Icon name="chevron-forward" size={20} color={theme.colors.subtext} />
+            </TouchableOpacity>
+        );
+    }, [navigation, styles, theme, t, isAdmin]);
 
     const handleCreateSearchBike = () => {
         const numeric = isNumeric(searchQuery);
@@ -162,10 +152,6 @@ const BikesListScreen = ({ navigation }) => {
 
     const renderHeader = () => (
         <>
-            <View style={styles.header}>
-                <Text style={styles.title}>{t('all_bikes')}</Text>
-            </View>
-
             <Input
                 placeholder={t('search_list_placeholder')}
                 value={searchQuery}
@@ -173,10 +159,10 @@ const BikesListScreen = ({ navigation }) => {
                 clearButtonMode="while-editing"
                 leftIcon={<Icon name="search-outline" size={20} color={theme.colors.subtext} />}
                 containerStyle={styles.searchContainer}
-                style={styles.searchInputWrapper}
             />
 
             <SortDropdown selectedSort={sortOption} onSortChange={setSortOption} />
+            <View style={styles.listRule} />
         </>
     );
 
@@ -266,131 +252,86 @@ const createStyles = (theme) => StyleSheet.create({
         flex: 1,
         backgroundColor: theme.colors.background,
     },
-    header: {
-        marginBottom: theme?.metrics?.spacing?.md || 12,
-    },
-    title: {
-        fontSize: theme?.typography?.h2?.fontSize || 24,
-        fontWeight: theme?.typography?.h2?.fontWeight || 'bold',
-        color: theme.colors.text,
-    },
     searchContainer: {
-        marginBottom: theme?.metrics?.spacing?.sm || 8,
-    },
-    searchInputWrapper: {
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
-        paddingHorizontal: theme?.metrics?.spacing?.md || 12,
+        marginBottom: theme.metrics.spacing.md,
     },
     listContent: {
-        paddingBottom: theme?.metrics?.spacing?.xxl || 32,
-        paddingHorizontal: theme?.metrics?.spacing?.lg || 16,
-        paddingTop: theme?.metrics?.spacing?.md || 12,
-        maxWidth: 800,
+        paddingBottom: theme.metrics.spacing.xxl,
+        paddingHorizontal: theme.metrics.spacing.lg,
+        paddingTop: theme.metrics.spacing.lg,
+        maxWidth: 640,
         width: '100%',
         alignSelf: 'center',
     },
-    card: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.md || 14,
-        marginBottom: theme?.metrics?.spacing?.sm || 10,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.sm || {}),
-        width: '100%',
+    // The list opens on a grout rule, like the parts row on Bike details.
+    listRule: {
+        height: 2,
+        backgroundColor: theme.colors.rule,
+        marginTop: theme.metrics.spacing.lg,
     },
-    cardLeft: {
+    row: {
         flexDirection: 'row',
         alignItems: 'center',
+        gap: 14,
+        minHeight: 80,
+        paddingVertical: 12,
+        borderBottomWidth: StyleSheet.hairlineWidth * 2,
+        borderBottomColor: theme.colors.border,
+    },
+    rowBody: {
         flex: 1,
+        minWidth: 0,
     },
-    bikeIconContainer: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 14,
-    },
-    electricIconBg: {
-        backgroundColor: theme.colors.warning + '18',
-    },
-    mechanicalIconBg: {
-        backgroundColor: theme.colors.primary + '18',
-    },
-    cardContent: {
-        flex: 1,
-        justifyContent: 'center',
-    },
-    cardHeaderRow: {
+    rowTitleLine: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 6,
+        gap: 6,
     },
     bikeNumber: {
-        fontSize: 18,
-        fontWeight: '700',
+        ...theme.typography.h2,
         color: theme.colors.text,
-        marginRight: 8,
-    },
-    typeBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
-    },
-    electricBadge: {
-        backgroundColor: theme.colors.warning + '18',
-    },
-    mechanicalBadge: {
-        backgroundColor: theme.colors.primary + '18',
+        marginRight: 4,
+        letterSpacing: -0.5,
     },
     typeText: {
-        fontSize: 12,
-        fontWeight: '600',
-    },
-    hashText: {
-        fontSize: 13,
+        ...theme.typography.small,
         color: theme.colors.subtext,
-        fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-        marginBottom: 4,
+        flexShrink: 1,
     },
-    dateText: {
-        fontSize: 12,
-        color: theme.colors.placeholder,
+    verdict: {
+        ...theme.typography.bodyBold,
+        marginTop: 2,
     },
-    cardRight: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
+    metaText: {
+        ...theme.typography.small,
+        color: theme.colors.subtext,
+        marginTop: 2,
     },
-    chevron: {
-        marginLeft: 2,
+    score: {
+        ...theme.typography.h3,
+        color: theme.colors.text,
     },
     centerLoading: {
         marginTop: 40,
         alignItems: 'center',
     },
     footerAction: {
-        marginVertical: 15,
+        marginVertical: 16,
         alignItems: 'center',
     },
     footerLoading: {
-        marginVertical: 15,
+        marginVertical: 16,
     },
     errorText: {
+        ...theme.typography.body,
         color: theme.colors.error,
-        marginBottom: 10,
+        marginBottom: 8,
     },
     endText: {
+        ...theme.typography.caption,
         textAlign: 'center',
         color: theme.colors.subtext,
         marginVertical: 16,
-        fontSize: 14,
     },
 });
 

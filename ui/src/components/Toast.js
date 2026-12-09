@@ -34,7 +34,9 @@ const Toast = ({ message, type = 'success', onClose, duration = 4000 }) => {
     if (type === 'error') backgroundColor = theme.colors.danger || theme.colors.error;
     if (type === 'info') backgroundColor = theme.colors.primary;
 
-    const textColor = theme.colors.buttonText;
+    let textColor = theme.colors.onSuccess || theme.colors.buttonText;
+    if (type === 'error') textColor = theme.colors.onDanger || theme.colors.buttonText;
+    if (type === 'info') textColor = theme.colors.buttonText;
 
     return (
         <Animated.View 

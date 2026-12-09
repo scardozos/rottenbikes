@@ -5,39 +5,43 @@ const { loadModule } = require('../load-module');
 
 const r = loadModule('src/utils/ratings.js');
 
-describe('getBorderColor', () => {
-    it('returns transparent for null/undefined', () => {
-        eq(r.getBorderColor(null), 'transparent');
-        eq(r.getBorderColor(undefined), 'transparent');
+describe('getCondition', () => {
+    it('returns null for missing ratings', () => {
+        eq(r.getCondition(null), null);
+        eq(r.getCondition(undefined), null);
+        eq(r.getCondition(NaN), null);
     });
 
-    it('returns green for ratings >= 4', () => {
-        eq(r.getBorderColor(4), '#047857');
-        eq(r.getBorderColor(4.5), '#047857');
-        eq(r.getBorderColor(5), '#047857');
+    it('returns good for ratings >= 4', () => {
+        eq(r.getCondition(4), 'good');
+        eq(r.getCondition(5), 'good');
     });
 
-    it('returns yellow for ratings >= 3 and < 4', () => {
-        eq(r.getBorderColor(3), '#D97706');
-        eq(r.getBorderColor(3.5), '#D97706');
-        eq(r.getBorderColor(3.99), '#D97706');
+    it('returns check for ratings >= 3 and < 4', () => {
+        eq(r.getCondition(3), 'check');
+        eq(r.getCondition(3.99), 'check');
     });
 
-    it('returns red for ratings < 3', () => {
-        eq(r.getBorderColor(2.9), '#DC2626');
-        eq(r.getBorderColor(1), '#DC2626');
-        eq(r.getBorderColor(0), '#DC2626');
+    it('returns skip for ratings < 3, including 0', () => {
+        eq(r.getCondition(2.9), 'skip');
+        eq(r.getCondition(0), 'skip');
+    });
+});
+
+describe('sortWorstFirst', () => {
+    it('orders by average rating ascending without mutating the input', () => {
+        const input = [
+            { subcategory: 'seat', average_rating: 4.2 },
+            { subcategory: 'breaks', average_rating: 1.8 },
+            { subcategory: 'pedals', average_rating: 3.4 },
+        ];
+        eq(r.sortWorstFirst(input).map(a => a.subcategory), ['breaks', 'pedals', 'seat']);
+        eq(input[0].subcategory, 'seat');
     });
 
-    it('treats 0 as red (not null)', () => {
-        eq(r.getBorderColor(0), '#DC2626');
-    });
-
-    it('returns dark-mode variants when isDark is true', () => {
-        eq(r.getBorderColor(4, true), '#34D399');
-        eq(r.getBorderColor(3, true), '#FBBF24');
-        eq(r.getBorderColor(2.9, true), '#F87171');
-        eq(r.getBorderColor(null, true), 'transparent');
+    it('handles empty or missing input', () => {
+        eq(r.sortWorstFirst(undefined), []);
+        eq(r.sortWorstFirst([]), []);
     });
 });
 

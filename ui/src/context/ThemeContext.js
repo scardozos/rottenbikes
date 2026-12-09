@@ -1,28 +1,53 @@
 import React, { createContext, useState, useEffect, useContext, useMemo } from 'react';
+import { Appearance } from 'react-native';
 import storage from '../utils/storage';
 
 export const ThemeContext = createContext();
 
+// Trencadís world: whitewash ground, charcoal grout, a cobalt glaze shell,
+// and three flat glazes reserved for bike condition (see DESIGN.md).
+
 const metrics = {
     spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
-    radii: { sm: 8, md: 12, lg: 16, xl: 24, pill: 9999 },
+    // Tiles, not pills: small radii everywhere except true pill controls.
+    radii: { sm: 2, md: 4, lg: 6, xl: 12, pill: 9999 },
+};
+
+// Schibsted Grotesk, loaded in App.js. Two weights only, to keep the bundle light:
+// regular for reading, extra bold for numbers, verdicts, headings and labels.
+export const fontFamilies = {
+    regular: 'SchibstedGrotesk_400Regular',
+    bold: 'SchibstedGrotesk_800ExtraBold',
+};
+
+const fonts = {
+    regular: { fontFamily: fontFamilies.regular, fontWeight: '400' },
+    medium: { fontFamily: fontFamilies.regular, fontWeight: '400' },
+    bold: { fontFamily: fontFamilies.bold, fontWeight: '800' },
+    heavy: { fontFamily: fontFamilies.bold, fontWeight: '800' },
 };
 
 const typography = {
-    h1: { fontSize: 32, fontWeight: 'bold' },
-    h2: { fontSize: 24, fontWeight: 'bold' },
-    h3: { fontSize: 20, fontWeight: '600' },
-    body: { fontSize: 16, fontWeight: '400' },
-    bodyBold: { fontSize: 16, fontWeight: 'bold' },
-    caption: { fontSize: 14, fontWeight: '400' },
-    captionBold: { fontSize: 14, fontWeight: '600' },
-    small: { fontSize: 12, fontWeight: '400' },
+    display: { fontFamily: fontFamilies.bold, fontSize: 48, lineHeight: 50, letterSpacing: -1 },
+    h1: { fontFamily: fontFamilies.bold, fontSize: 32, lineHeight: 36, letterSpacing: -0.5 },
+    h2: { fontFamily: fontFamilies.bold, fontSize: 24, lineHeight: 28 },
+    h3: { fontFamily: fontFamilies.bold, fontSize: 20, lineHeight: 24 },
+    body: { fontFamily: fontFamilies.regular, fontSize: 16, lineHeight: 22 },
+    bodyBold: { fontFamily: fontFamilies.bold, fontSize: 16, lineHeight: 22 },
+    caption: { fontFamily: fontFamilies.regular, fontSize: 14, lineHeight: 19 },
+    captionBold: { fontFamily: fontFamilies.bold, fontSize: 14, lineHeight: 19 },
+    small: { fontFamily: fontFamilies.regular, fontSize: 13, lineHeight: 17 },
+    label: { fontFamily: fontFamilies.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, textTransform: 'uppercase' },
 };
+
+// No soft card shadows in this world: structure comes from grout lines and colour.
+// Only floating layers (sheets, toasts) get a real offset shadow.
+const flat = { shadowColor: 'transparent', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 };
 
 const baseTheme = {
     metrics,
     typography,
-    fonts: { regular: { fontFamily: 'System', fontWeight: '400' } }
+    fonts,
 };
 
 export const themes = {
@@ -30,61 +55,105 @@ export const themes = {
         ...baseTheme,
         dark: true,
         colors: {
-            primary: '#14B8A6', // Electric Teal
-            secondary: '#3B82F6', // Cobalt Blue
-            background: '#09090B', // True Carbon
-            card: '#18181B', // Elevated Carbon
-            text: '#F4F4F5', // Off-white
-            subtext: '#A1A1AA', // Zinc 400
-            border: '#27272A', // Zinc 800
-            notification: '#14B8A6',
-            inputBackground: '#27272A',
-            placeholder: '#71717A', // Zinc 500
-            error: '#F87171',
-            danger: '#F87171',
-            success: '#34D399',
-            warning: '#FBBF24',
-            ghostBackground: 'rgba(255, 255, 255, 0.1)',
+            primary: '#3468D1', // cobalt glaze
+            secondary: '#6E9BF0',
+            header: '#2B5FC2',
+            onHeader: '#FFFFFF',
+            background: '#17191D', // charcoal grout
+            card: '#22252B',
+            text: '#EEF1F4',
+            subtext: '#A9AEB6',
+            border: '#3A3E46', // hairline
+            fieldBorder: '#7A808A',
+            grout: '#0E0F12', // heavy rules and tile grout
+            rule: '#EEF1F4',
+            notification: '#3468D1',
+            inputBackground: '#2A2E35',
+            placeholder: '#9AA0A8',
+            // State colours stay off the condition glazes, which mean bike condition only.
+            error: '#FF8FA3',
+            danger: '#FF8FA3',
+            onDanger: '#17191D',
+            success: '#6E9BF0',
+            onSuccess: '#17191D',
+            warning: '#C9A3D9', // violet shard: electric bikes and highlights
+            star: '#EEF1F4', // review stars in ink, never a condition glaze
+            ghostBackground: 'rgba(255, 255, 255, 0.08)',
             buttonText: '#FFFFFF',
+            // Condition glazes: reserved for bike condition, nothing else.
+            condition: {
+                good: '#3FB993',
+                check: '#E8B53A',
+                skip: '#EE6E57',
+                none: '#3A3E46',
+                onGood: '#17191D',
+                onCheck: '#17191D',
+                onSkip: '#17191D',
+                goodText: '#3FB993',
+                checkText: '#E8B53A',
+                skipText: '#EE6E57',
+            },
         },
         shadows: {
-            sm: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 2, elevation: 2 },
-            md: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.4, shadowRadius: 4, elevation: 4 },
-            lg: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.5, shadowRadius: 8, elevation: 8 },
+            sm: flat,
+            md: flat,
+            lg: { shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.5, shadowRadius: 16, elevation: 12 },
         }
     },
     light: {
         ...baseTheme,
         dark: false,
         colors: {
-            primary: '#0F766E', // Electric Teal
-            secondary: '#3B82F6', // Cobalt Blue
-            background: '#F4F4F5', // Soft gray
+            primary: '#1F4FA3', // cobalt glaze
+            secondary: '#2B5FC2',
+            header: '#1F4FA3',
+            onHeader: '#FFFFFF',
+            background: '#F3F5F7', // whitewashed lime
             card: '#FFFFFF',
-            text: '#18181B', // Near black
-            subtext: '#52525B', // Zinc 600
-            border: '#E4E4E7', // Zinc 200
-            notification: '#0F766E',
-            inputBackground: '#F4F4F5',
-            placeholder: '#A1A1AA', // Zinc 400
-            error: '#DC2626',
-            danger: '#DC2626',
-            success: '#059669',
-            warning: '#D97706',
-            ghostBackground: 'rgba(0, 0, 0, 0.05)',
+            text: '#24262B', // charcoal grout
+            subtext: '#50545B',
+            border: '#C9CDD3', // hairline
+            fieldBorder: '#6A6F77',
+            grout: '#24262B', // heavy rules and tile grout
+            rule: '#24262B',
+            notification: '#1F4FA3',
+            inputBackground: '#FFFFFF',
+            placeholder: '#6A6F77',
+            // State colours stay off the condition glazes, which mean bike condition only.
+            error: '#A3123A',
+            danger: '#A3123A',
+            onDanger: '#FFFFFF',
+            success: '#1F4FA3',
+            onSuccess: '#FFFFFF',
+            warning: '#7A3E8E', // violet shard: electric bikes and highlights
+            star: '#24262B', // review stars in ink, never a condition glaze
+            ghostBackground: 'rgba(36, 38, 43, 0.06)',
             buttonText: '#FFFFFF',
+            // Condition glazes: reserved for bike condition, nothing else.
+            condition: {
+                good: '#1F7A63',
+                check: '#D9A21B',
+                skip: '#B83A26',
+                none: '#C9CDD3',
+                onGood: '#FFFFFF',
+                onCheck: '#24262B',
+                onSkip: '#FFFFFF',
+                goodText: '#1F7A63',
+                checkText: '#8A6208',
+                skipText: '#B83A26',
+            },
         },
         shadows: {
-            sm: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 },
-            md: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 4 },
-            lg: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 8 },
+            sm: flat,
+            md: flat,
+            lg: { shadowColor: '#24262B', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.18, shadowRadius: 16, elevation: 12 },
         }
     }
 };
 
 export const ThemeProvider = ({ children }) => {
-    // Default to dark mode as requested
-    const [themeName, setThemeName] = useState('dark');
+    // Without a saved choice, follow the phone's own light/dark setting.
+    const [themeName, setThemeName] = useState(() => (Appearance.getColorScheme() === 'dark' ? 'dark' : 'light'));
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {

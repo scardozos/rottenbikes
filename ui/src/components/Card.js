@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 const Card = ({
     children,
     style,
-    shadow = true,
+    shadow = false,
     bordered = true,
     padding = 'md',
     overflowHidden = false,
@@ -25,7 +25,7 @@ const Card = ({
                 styles.card,
                 {
                     backgroundColor: theme.colors.card,
-                    borderRadius: theme.metrics?.radii?.lg || 16,
+                    borderRadius: theme.metrics?.radii?.md ?? 4,
                     padding: paddingValue,
                 },
                 overflowHidden && { overflow: 'hidden' },

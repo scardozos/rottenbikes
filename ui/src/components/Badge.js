@@ -59,7 +59,7 @@ const Badge = ({
                 styles.badge,
                 {
                     backgroundColor: variantStyles.bg,
-                    borderRadius: theme.metrics?.radii?.pill || 9999,
+                    borderRadius: theme.metrics?.radii?.sm ?? 2,
                     paddingHorizontal: isSm ? 6 : 10,
                     paddingVertical: isSm ? 2 : 4,
                 },
@@ -72,6 +72,7 @@ const Badge = ({
                 <Text
                     style={[
                         styles.text,
+                        theme?.fonts?.bold,
                         {
                             color: variantStyles.text,
                             fontSize: isSm ? 11 : 13,
@@ -95,9 +96,7 @@ const styles = StyleSheet.create({
     icon: {
         marginRight: 4,
     },
-    text: {
-        fontWeight: '600',
-    },
+    text: {},
 });
 
 export default Badge;

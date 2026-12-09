@@ -139,3 +139,7 @@ docs/pages/versions/*/react-native/*.diff
 
 # Pods
 /ios/Pods
+# Impeccable design tooling (local only)
+.impeccable/
+PRODUCT.md
+DESIGN.md

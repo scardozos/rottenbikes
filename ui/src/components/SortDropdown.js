@@ -1,13 +1,12 @@
 import React, { useContext } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
-import Icon from './Icon';
 
 const SORT_OPTIONS = [
-    { value: 'recent', labelKey: 'sort_recent', icon: 'time-outline' },
-    { value: 'rating', labelKey: 'sort_rating', icon: 'star-outline' },
-    { value: 'most_reviewed', labelKey: 'sort_most_reviewed', icon: 'chatbubbles-outline' },
+    { value: 'recent', labelKey: 'sort_recent' },
+    { value: 'rating', labelKey: 'sort_rating' },
+    { value: 'most_reviewed', labelKey: 'sort_most_reviewed' },
 ];
 
 const SortDropdown = ({ selectedSort, onSortChange }) => {
@@ -16,88 +15,68 @@ const SortDropdown = ({ selectedSort, onSortChange }) => {
 
     const styles = React.useMemo(() => createStyles(theme), [theme]);
 
+    // A segmented control, the same shape as the window selector on Bike details.
     return (
-        <View style={styles.container}>
-            <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
-                contentInsetAdjustmentBehavior="never"
-                automaticallyAdjustContentInsets={false}
-            >
-                {SORT_OPTIONS.map((option) => {
-                    const isSelected = selectedSort === option.value;
-                    return (
-                        <TouchableOpacity
-                            key={option.value}
-                            onPress={() => onSortChange(option.value)}
-                            style={[
-                                styles.chip,
-                                isSelected ? styles.activeChip : styles.inactiveChip,
-                            ]}
-                            activeOpacity={0.7}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: isSelected }}
+        <View style={styles.container} accessibilityRole="tablist">
+            {SORT_OPTIONS.map((option, index) => {
+                const isSelected = selectedSort === option.value;
+                return (
+                    <TouchableOpacity
+                        key={option.value}
+                        onPress={() => onSortChange(option.value)}
+                        style={[
+                            styles.segment,
+                            index > 0 && styles.segmentDivider,
+                            isSelected && styles.segmentActive,
+                        ]}
+                        activeOpacity={0.7}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: isSelected }}
+                    >
+                        <Text
+                            style={[styles.segmentText, isSelected && styles.segmentTextActive]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.85}
                         >
-                            <Icon
-                                name={option.icon}
-                                size={15}
-                                color={isSelected ? theme.colors.buttonText : theme.colors.subtext}
-                                style={styles.chipIcon}
-                            />
-                            <Text
-                                style={[
-                                    styles.chipText,
-                                    isSelected ? styles.activeChipText : styles.inactiveChipText,
-                                ]}
-                            >
-                                {t(option.labelKey) || option.labelKey}
-                            </Text>
-                        </TouchableOpacity>
-                    );
-                })}
-            </ScrollView>
+                            {t(option.labelKey) || option.labelKey}
+                        </Text>
+                    </TouchableOpacity>
+                );
+            })}
         </View>
     );
 };
 
 const createStyles = (theme) => StyleSheet.create({
     container: {
-        marginBottom: theme?.metrics?.spacing?.md || 12,
-    },
-    scrollContent: {
         flexDirection: 'row',
-        gap: theme?.metrics?.spacing?.sm || 8,
-        paddingVertical: 2,
+        borderWidth: 1.5,
+        borderColor: theme.colors.fieldBorder,
+        borderRadius: theme.metrics.radii.md,
+        overflow: 'hidden',
     },
-    chip: {
-        flexDirection: 'row',
+    segment: {
+        flex: 1,
+        minHeight: 44,
         alignItems: 'center',
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
-        borderWidth: 1,
+        justifyContent: 'center',
+        paddingHorizontal: 6,
     },
-    activeChip: {
+    segmentDivider: {
+        borderLeftWidth: 1,
+        borderLeftColor: theme.colors.border,
+    },
+    segmentActive: {
         backgroundColor: theme.colors.primary,
-        borderColor: theme.colors.primary,
+        borderLeftColor: theme.colors.primary,
     },
-    inactiveChip: {
-        backgroundColor: theme.colors.card,
-        borderColor: theme.colors.border,
+    segmentText: {
+        ...theme.typography.captionBold,
+        color: theme.colors.text,
     },
-    chipIcon: {
-        marginRight: 6,
-    },
-    chipText: {
-        fontSize: 14,
-        fontWeight: '600',
-    },
-    activeChipText: {
+    segmentTextActive: {
         color: theme.colors.buttonText,
-    },
-    inactiveChipText: {
-        color: theme.colors.subtext,
     },
 });
 

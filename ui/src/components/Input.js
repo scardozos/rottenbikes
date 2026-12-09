@@ -21,6 +21,7 @@ const Input = forwardRef(({
             {label && (
                 <Text style={[
                     styles.label,
+                    theme.fonts.bold,
                     { color: theme.colors.text },
                     labelStyle,
                 ]}>
@@ -31,7 +32,7 @@ const Input = forwardRef(({
                 styles.inputWrapper,
                 {
                     backgroundColor: theme.colors.inputBackground,
-                    borderColor: error ? theme.colors.error : theme.colors.border,
+                    borderColor: error ? theme.colors.error : theme.colors.fieldBorder,
                     borderRadius: theme.metrics.radii.md,
                 },
                 style,
@@ -42,6 +43,7 @@ const Input = forwardRef(({
                     placeholderTextColor={theme.colors.placeholder}
                     style={[
                         styles.input,
+                        theme.fonts.regular,
                         { color: theme.colors.text },
                         inputStyle,
                     ]}
@@ -71,13 +73,12 @@ const styles = StyleSheet.create({
     },
     label: {
         fontSize: 14,
-        fontWeight: '600',
         marginBottom: 6,
     },
     inputWrapper: {
         flexDirection: 'row',
         alignItems: 'center',
-        borderWidth: 1,
+        borderWidth: 1.5,
         minHeight: 48,
         paddingHorizontal: 12,
     },

@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 import { NavigationContainer, DefaultTheme, DarkTheme, CommonActions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import Icon from '../components/Icon';
 
 import { AuthContext } from '../context/AuthContext';
@@ -105,11 +105,7 @@ const HomeStackNavigator = () => {
     const { t } = useContext(LanguageContext);
     return (
         <HomeStack.Navigator
-            screenOptions={{
-                headerTitleStyle: { color: theme.colors.text },
-                headerTintColor: theme.colors.primary,
-                headerStyle: { backgroundColor: theme.colors.card },
-            }}
+            screenOptions={getStackScreenOptions(theme)}
         >
             <HomeStack.Screen name="ScanBike" component={HomeScreen} options={{ title: t('home') }} />
         </HomeStack.Navigator>
@@ -121,14 +117,10 @@ const BikesListStackNavigator = () => {
     const { t } = useContext(LanguageContext);
     return (
         <BikesListStack.Navigator
-            screenOptions={{
-                headerTitleStyle: { color: theme.colors.text },
-                headerTintColor: theme.colors.primary,
-                headerStyle: { backgroundColor: theme.colors.card },
-            }}
+            screenOptions={getStackScreenOptions(theme)}
         >
             <BikesListStack.Screen name="BikesCatalog" component={BikesListScreen} options={{ title: t('browse_bikes') }} />
-            <BikesListStack.Screen name="BikeDetails" component={BikeDetailsScreen} options={{ title: t('bike_details') }} />
+            <BikesListStack.Screen name="BikeDetails" component={BikeDetailsScreen} options={{ title: t('bike_details'), headerShown: false }} />
             <BikesListStack.Screen name="CreateBike" component={CreateBikeScreen} options={{ title: t('add_bike_title') }} />
             <BikesListStack.Screen name="UpdateBike" component={UpdateBikeScreen} options={{ title: t('update_bike_title') }} />
             <BikesListStack.Screen name="CreateReview" component={CreateReviewScreen} options={{ title: t('write_review') }} />
@@ -143,11 +135,7 @@ const PublicHomeStackNavigator = () => {
     const { t } = useContext(LanguageContext);
     return (
         <PublicHomeStack.Navigator
-            screenOptions={{
-                headerTitleStyle: { color: theme.colors.text },
-                headerTintColor: theme.colors.primary,
-                headerStyle: { backgroundColor: theme.colors.card },
-            }}
+            screenOptions={getStackScreenOptions(theme)}
         >
             <PublicHomeStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
             <PublicHomeStack.Screen name="Register" component={RegisterScreen} options={{ title: t('register') }} />
@@ -170,15 +158,28 @@ const getTabBarIcon = (route, focused, color, size) => {
     return <Icon name={iconName} size={size} color={color} />;
 };
 
+// Cobalt glaze shell for every stack header.
+const getStackScreenOptions = (theme) => ({
+    headerStyle: { backgroundColor: theme.colors.header },
+    headerTintColor: theme.colors.onHeader,
+    headerTitleStyle: { ...theme.fonts.bold, color: theme.colors.onHeader },
+    headerShadowVisible: false,
+    headerBackButtonDisplayMode: 'minimal',
+});
+
 // Reusable tab bar options
 const getTabScreenOptions = (theme) => ({ route }) => ({
     tabBarIcon: ({ focused, color, size }) => getTabBarIcon(route, focused, color, size),
     tabBarActiveTintColor: theme.colors.primary,
     tabBarInactiveTintColor: theme.colors.subtext,
     headerShown: false,
+    tabBarLabelStyle: { ...theme.fonts.bold, fontSize: 12, lineHeight: 15 },
     tabBarStyle: {
         backgroundColor: theme.colors.card,
-        borderTopColor: theme.colors.border,
+        borderTopColor: theme.colors.rule,
+        borderTopWidth: 2,
+        // Web has no safe-area inset to pad the bar, so give the labels room.
+        ...(Platform.OS === 'web' ? { height: 68, paddingTop: 4, paddingBottom: 8 } : null),
     }
 });
 
@@ -253,14 +254,10 @@ const MyReviewsStackNavigator = () => {
     const { t } = useContext(LanguageContext);
     return (
         <MyReviewsStack.Navigator
-            screenOptions={{
-                headerTitleStyle: { color: theme.colors.text },
-                headerTintColor: theme.colors.primary,
-                headerStyle: { backgroundColor: theme.colors.card },
-            }}
+            screenOptions={getStackScreenOptions(theme)}
         >
             <MyReviewsStack.Screen name="MyReviewsList" component={MyReviewsScreen} options={{ title: t('my_reviews') }} />
-            <MyReviewsStack.Screen name="BikeDetails" component={BikeDetailsScreen} options={{ title: t('bike_details') }} />
+            <MyReviewsStack.Screen name="BikeDetails" component={BikeDetailsScreen} options={{ title: t('bike_details'), headerShown: false }} />
             <MyReviewsStack.Screen name="UpdateReview" component={UpdateReviewScreen} options={{ title: t('update_review_title') }} />
             <MyReviewsStack.Screen name="CreateReview" component={CreateReviewScreen} options={{ title: t('write_review') }} />
             <MyReviewsStack.Screen name="UpdateBike" component={UpdateBikeScreen} options={{ title: t('update_bike_title') }} />
@@ -280,12 +277,12 @@ const PublicTabs = () => {
             <Tab.Screen
                 name="Home"
                 component={PublicHomeStackNavigator}
-                options={{ title: t('home') }}
+                options={{ title: t('home'), tabBarLabel: t('tab_home') }}
             />
             <Tab.Screen
                 name="BikesList"
                 component={BikesListStackNavigator}
-                options={{ title: t('browse_bikes') }}
+                options={{ title: t('browse_bikes'), tabBarLabel: t('tab_bikes') }}
                 listeners={getBikesListListeners()}
             />
         </Tab.Navigator>
@@ -301,29 +298,24 @@ const MainTabs = () => {
             backBehavior="history"
             screenOptions={getTabScreenOptions(theme)}
         >
-            <Tab.Screen name="Home" component={HomeStackNavigator} options={{ title: t('home') }} />
+            <Tab.Screen name="Home" component={HomeStackNavigator} options={{ title: t('home'), tabBarLabel: t('tab_home') }} />
             <Tab.Screen
                 name="BikesList"
                 component={BikesListStackNavigator}
-                options={{ title: t('browse_bikes') }}
+                options={{ title: t('browse_bikes'), tabBarLabel: t('tab_bikes') }}
                 listeners={getBikesListListeners()}
             />
             <Tab.Screen
                 name="MyReviews"
                 component={MyReviewsStackNavigator}
-                options={{ title: t('my_reviews') }}
+                options={{ title: t('my_reviews'), tabBarLabel: t('tab_reviews') }}
                 listeners={getMyReviewsListeners()}
             />
             <Tab.Screen name="Configuration" component={ConfigurationScreen} options={{
                 title: t('settings'),
+                tabBarLabel: t('tab_settings'),
                 headerShown: true,
-                headerTitleStyle: { color: theme.colors.text },
-                headerTintColor: theme.colors.primary,
-                headerStyle: {
-                    backgroundColor: theme.colors.card,
-                    borderBottomWidth: 1,
-                    borderBottomColor: theme.colors.border
-                }
+                ...getStackScreenOptions(theme),
             }} />
         </Tab.Navigator>
     );
@@ -337,6 +329,7 @@ const AppNavigator = () => {
     const baseTheme = isDark ? DarkTheme : DefaultTheme;
     const navTheme = {
         ...baseTheme,
+        fonts: theme.fonts,
         colors: {
             ...baseTheme.colors,
             ...theme.colors,
@@ -373,13 +366,7 @@ const AppNavigator = () => {
         >
             <Stack.Navigator
                 initialRouteName={userToken == null ? "Public" : "Main"}
-                screenOptions={{
-                    headerTitleStyle: { color: theme.colors.text },
-                    headerTintColor: theme.colors.primary,
-                    headerStyle: {
-                        backgroundColor: theme.colors.card,
-                    }
-                }}
+                screenOptions={getStackScreenOptions(theme)}
             >
                 {userToken == null ? (
                     // Public Stack

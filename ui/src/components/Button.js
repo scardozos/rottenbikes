@@ -43,13 +43,22 @@ const Button = ({
             case 'danger':
                 return {
                     container: { backgroundColor: theme.colors.danger || theme.colors.error },
-                    text: { color: theme.colors.buttonText },
+                    text: { color: theme.colors.onDanger || theme.colors.buttonText },
+                };
+            case 'outline':
+                return {
+                    container: {
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        borderColor: theme.colors.text,
+                    },
+                    text: { color: theme.colors.text },
                 };
             case 'ghost':
                 return {
                     container: {
                         backgroundColor: 'transparent',
-                        borderWidth: 1,
+                        borderWidth: 2,
                         borderColor: theme.colors.border,
                     },
                     text: { color: theme.colors.text },
@@ -99,12 +108,13 @@ const Button = ({
 
     const variantStyles = getVariantStyles();
     const sizeStyles = getSizeStyles();
-    const borderRadius = theme?.metrics?.radii?.md || 12;
+    const borderRadius = theme?.metrics?.radii?.md ?? 4;
 
     const content = children || (
         <Text
             style={[
                 styles.text,
+                theme?.fonts?.bold,
                 variantStyles.text,
                 sizeStyles.text,
                 textStyle,
@@ -161,7 +171,6 @@ const styles = StyleSheet.create({
         marginRight: 8,
     },
     text: {
-        fontWeight: '600',
         textAlign: 'center',
     },
     disabled: {

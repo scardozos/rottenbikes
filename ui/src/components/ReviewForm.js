@@ -43,7 +43,7 @@ export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoP
                         <Icon
                             name={star <= value ? 'star' : 'star-outline'}
                             size={34}
-                            color={star <= value ? theme.colors.warning : theme.colors.border}
+                            color={star <= value ? theme.colors.star : theme.colors.border}
                         />
                     </TouchableOpacity>
                 ))}
@@ -103,7 +103,7 @@ export const ReviewForm = ({
                         <Text style={styles.overallLabel}>{t('overall_rating')}</Text>
                         <View style={styles.overallValueGroup}>
                             <Text style={styles.overallValue}>{overall !== null ? overall.toFixed(1) : '-'} </Text>
-                            <Icon name="star" size={26} color={theme.colors.warning} />
+                            <Icon name="star" size={26} color={theme.colors.star} />
                         </View>
                     </View>
                 </View>
@@ -160,7 +160,7 @@ export const ReviewForm = ({
                                     <View style={styles.exampleContainer}>
                                         <View style={styles.exampleHeaderRow}>
                                             <Text style={styles.exampleHeader}>5 </Text>
-                                            <Icon name="star" size={14} color={theme.colors.warning} />
+                                            <Icon name="star" size={14} color={theme.colors.star} />
                                         </View>
                                         <Text style={styles.exampleText}>{t(activeCategory + '_5star')}</Text>
                                     </View>
@@ -168,7 +168,7 @@ export const ReviewForm = ({
                                     <View style={styles.exampleContainer}>
                                         <View style={styles.exampleHeaderRow}>
                                             <Text style={styles.exampleHeader}>1 </Text>
-                                            <Icon name="star" size={14} color={theme.colors.warning} />
+                                            <Icon name="star" size={14} color={theme.colors.star} />
                                         </View>
                                         <Text style={styles.exampleText}>{t(activeCategory + '_1star')}</Text>
                                     </View>
@@ -274,7 +274,7 @@ export const createStyles = (theme) => StyleSheet.create({
     overallValue: {
         fontSize: 26,
         fontWeight: 'bold',
-        color: theme.colors.warning,
+        color: theme.colors.star,
     },
     commentSection: {
         marginBottom: theme?.metrics?.spacing?.lg || 16,

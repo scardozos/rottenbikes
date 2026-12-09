@@ -78,7 +78,7 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit, showBikeId,
                                     key={i}
                                     name={i <= overallScore ? 'star' : 'star-outline'}
                                     size={16}
-                                    color={i <= overallScore ? theme.colors.warning : theme.colors.border}
+                                    color={i <= overallScore ? theme.colors.star : theme.colors.border}
                                     style={styles.starIcon}
                                 />
                             ))}
@@ -116,7 +116,7 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit, showBikeId,
                                         <Text style={styles.subRatingLabel} numberOfLines={1}>{t(key) || key}</Text>
                                         <View style={styles.subRatingScoreRow}>
                                             <Text style={styles.subRatingScore}>{score} </Text>
-                                            <Icon name="star" size={12} color={theme.colors.warning} />
+                                            <Icon name="star" size={12} color={theme.colors.star} />
                                         </View>
                                     </View>
                                 ))}
@@ -139,7 +139,7 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit, showBikeId,
                                 key={i}
                                 name={i <= overallScore ? 'star' : 'star-outline'}
                                 size={16}
-                                color={i <= overallScore ? theme.colors.warning : theme.colors.border}
+                                color={i <= overallScore ? theme.colors.star : theme.colors.border}
                                 style={styles.starIcon}
                             />
                         ))}
@@ -199,7 +199,7 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit, showBikeId,
                                     <Text style={styles.subRatingLabel} numberOfLines={1}>{t(key) || key}</Text>
                                     <View style={styles.subRatingScoreRow}>
                                         <Text style={styles.subRatingScore}>{score} </Text>
-                                        <Icon name="star" size={12} color={theme.colors.warning} />
+                                        <Icon name="star" size={12} color={theme.colors.star} />
                                     </View>
                                 </View>
                             ))}

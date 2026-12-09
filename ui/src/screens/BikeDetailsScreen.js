@@ -2,6 +2,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import React, { useState, useCallback, useContext, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Pressable, Animated, Dimensions, Easing, ActivityIndicator, Alert, Platform } from 'react-native';
 import Icon from '../components/Icon';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../components/Button';
 
 import api from '../services/api';
@@ -13,6 +14,10 @@ import { useToast } from '../context/ToastContext';
 
 import ReviewItem from '../components/ReviewItem';
 import HealthTrendBadge from '../components/HealthTrendBadge';
+import ConditionTile from '../components/ConditionTile';
+import storage from '../utils/storage';
+import { getCondition, sortWorstFirst } from '../utils/ratings';
+import { getRelativeTime } from '../utils/time';
 import { sortReviews, getPreviewReviews } from '../utils/reviews';
 
 const BikeDetailsScreen = ({ route, navigation }) => {
@@ -30,6 +35,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
     const [sortBy, setSortBy] = useState('date'); // 'date' | 'rating'
     const [sortOrder, setSortOrder] = useState('desc'); // 'asc' | 'desc'
     const [timeWindow, setTimeWindow] = useState('2w'); // '1w', '2w', 'overall'
+    const [verdictChanged, setVerdictChanged] = useState(false);
 
     const REVIEWS_LIMIT = 5;
     const [reviewsOffset, setReviewsOffset] = useState(0);
@@ -89,6 +95,18 @@ const BikeDetailsScreen = ({ route, navigation }) => {
     const isFirstLoad = useRef(true);
 
     const { theme } = useContext(ThemeContext);
+    const insets = useSafeAreaInsets();
+
+    // The band replaces the stack header. Deep links have no history, so "back" then
+    // resets this tab to its first screen (the bikes list or my reviews).
+    const goBack = useCallback(() => {
+        if (navigation.canGoBack()) {
+            navigation.goBack();
+            return;
+        }
+        const first = navigation.getState()?.routeNames?.[0];
+        if (first) navigation.reset({ index: 0, routes: [{ name: first }] });
+    }, [navigation]);
 
     const toggleReview = useCallback((reviewId, context) => {
         const key = `${reviewId}-${context}`;
@@ -161,8 +179,18 @@ const BikeDetailsScreen = ({ route, navigation }) => {
             // Smart Default Logic
             if (isFirstLoad.current) {
                 const has2w = ratings.some(r => r.window === '2w');
-                setTimeWindow(has2w ? '2w' : 'overall');
+                const defaultWindow = has2w ? '2w' : 'overall';
+                setTimeWindow(defaultWindow);
                 isFirstLoad.current = false;
+
+                // A verdict that changed since this device last saw the bike stays marked
+                // for this visit. Stored locally only; nothing leaves the device.
+                const overallAgg = ratings.find(r => r.subcategory === 'overall' && r.window === defaultWindow);
+                const condition = getCondition(overallAgg ? overallAgg.average_rating : null);
+                const key = `seenVerdict:${details.numerical_id || targetId}`;
+                const seen = await storage.getItem(key);
+                setVerdictChanged(!!seen && !!condition && seen !== condition);
+                if (condition) await storage.setItem(key, condition);
             }
         } catch (e) {
             console.error("Failed to fetch bike details", e);
@@ -210,35 +238,119 @@ const BikeDetailsScreen = ({ route, navigation }) => {
 
     const activeAgg = aggregates.find(a => a.subcategory === 'overall' && a.window === timeWindow);
     const overallRating = activeAgg ? activeAgg.average_rating : null;
-    const nonOverallAggs = aggregates.filter(agg => agg.subcategory !== 'overall' && agg.window === timeWindow);
+    const condition = getCondition(overallRating);
+    const partAggs = sortWorstFirst(aggregates.filter(agg => agg.subcategory !== 'overall' && agg.window === timeWindow));
+    const weakest = partAggs[0];
+    const latestReviewAt = reviews.length > 0 ? reviews.reduce((a, b) => (new Date(a.created_at) > new Date(b.created_at) ? a : b)).created_at : null;
+    const partLabel = (sub) => t(sub) || sub;
+
+    const verdictColor = condition ? theme.colors.condition[`${condition}Text`] : theme.colors.text;
+    // An empty window on a bike that has older reports must not claim nobody rated it.
+    const emptyWindowOnly = !condition && totalReviews > 0 && timeWindow !== 'overall';
+    const noneWord = emptyWindowOnly ? t('verdict_none_window') : t('verdict_none');
+    const reasonText = !condition
+        ? (emptyWindowOnly ? t('verdict_none_window_hint', { window: t('window_overall') }) : t('verdict_none_hint'))
+        : weakest && weakest.average_rating < 4
+            ? t('weakest_part', { part: partLabel(weakest.subcategory), score: weakest.average_rating.toFixed(1) })
+            : t('all_parts_good');
 
     const renderHeader = () => (
         <View style={styles.headerContainer}>
-            {/* Bike Identity Card */}
-            <View style={styles.bikeCard}>
-                <View style={styles.bikeCardTop}>
-                    <Text style={styles.title}>{t('bike_title', { numerical_id: bike.numerical_id })}</Text>
-                    <View style={[styles.typeBadge, bike.is_electric ? styles.electricBadge : styles.mechanicalBadge]}>
-                        <Icon
-                            name={bike.is_electric ? 'flash' : 'bicycle'}
-                            size={14}
-                            color={bike.is_electric ? theme.colors.warning : theme.colors.primary}
-                        />
-                        <Text style={[styles.typeText, { color: bike.is_electric ? theme.colors.warning : theme.colors.primary }]}>
+            {/* Cobalt band: the bike number is the only headline */}
+            <View style={[styles.band, { paddingTop: insets.top + 8 }]}>
+                <TouchableOpacity
+                    onPress={goBack}
+                    style={styles.backButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('back')}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                    <Icon name="chevron-back" size={22} color={theme.colors.onHeader} />
+                    <Text style={styles.backText}>{navigation.canGoBack() ? t('back') : t('back_to_bikes')}</Text>
+                </TouchableOpacity>
+                <View style={styles.bandRow}>
+                    <Text style={styles.bikeNumber} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                        {t('bike_number', { numerical_id: bike.numerical_id })}
+                    </Text>
+                    <View style={styles.typeChip}>
+                        <Icon name={bike.is_electric ? 'flash' : 'bicycle'} size={14} color={theme.colors.onHeader} />
+                        <Text style={styles.typeChipText}>
                             {bike.is_electric ? t('electric') : t('mechanical')}
                         </Text>
                     </View>
                 </View>
+                {isAdmin && bike.hash_id ? (
+                    <Text style={styles.hashText} numberOfLines={1} ellipsizeMode="middle">
+                        {t('hash_id_label', { hash_id: bike.hash_id })}
+                    </Text>
+                ) : null}
+            </View>
 
-                <Text style={styles.hashText} numberOfLines={1} ellipsizeMode="middle">
-                    {t('hash_id_label', { hash_id: bike.hash_id || '—' })}
+            {/* Verdict: the glazed tile and what to do */}
+            <View style={styles.verdictRow}>
+                <ConditionTile
+                    condition={condition}
+                    size={128}
+                    accessibilityLabel={condition ? t(`condition_${condition}`) : noneWord}
+                />
+                <View style={styles.verdictText}>
+                    <Text style={[styles.verdictWord, { color: verdictColor }]}>
+                        {condition ? t(`verdict_${condition}`) : noneWord}
+                    </Text>
+                    <Text style={styles.verdictReason}>{reasonText}</Text>
+                    {overallRating != null && (
+                        <View style={styles.scoreRow}>
+                            <Text style={styles.scoreValue}>{overallRating.toFixed(1)}</Text>
+                            <Text style={styles.scoreOutOf}>{t('overall_out_of')}</Text>
+                            {timeWindow === 'overall' && (
+                                <View style={styles.trend}>
+                                    <HealthTrendBadge aggregates={aggregates} subcategory="overall" />
+                                </View>
+                            )}
+                        </View>
+                    )}
+                </View>
+            </View>
+
+            {verdictChanged && (
+                <View style={styles.changedChip}>
+                    <Icon name="refresh" size={14} color={theme.colors.text} />
+                    <Text style={styles.changedText}>{t('verdict_changed')}</Text>
+                </View>
+            )}
+
+            {/* Time window */}
+            <View style={styles.tabContainer} accessibilityLabel={t('time_window_label')}>
+                {['2w', '1w', 'overall'].map((window) => {
+                    const active = timeWindow === window;
+                    return (
+                        <TouchableOpacity
+                            key={window}
+                            style={[styles.tabButton, active && styles.activeTabButton]}
+                            onPress={() => setTimeWindow(window)}
+                            activeOpacity={0.7}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                        >
+                            <Text style={[styles.tabText, active && styles.activeTabText]} numberOfLines={1}>
+                                {t(`window_${window}`)}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
+            </View>
+
+            <View style={styles.metaRow}>
+                <Text style={styles.metaText}>
+                    {totalReviews === 1 ? t('report_single') : t('reports_total', { count: totalReviews })}
+                    {latestReviewAt ? ` · ${t('last_report', { time: getRelativeTime(latestReviewAt, t) })}` : ''}
                 </Text>
-
                 {isReviewAllowed && (
                     <TouchableOpacity
                         onPress={() => navigation.navigate('UpdateBike', { bikeId: bike.numerical_id })}
                         style={styles.editLinkBtn}
                         activeOpacity={0.7}
+                        accessibilityRole="link"
                     >
                         <Icon name="create-outline" size={14} color={theme.colors.primary} />
                         <Text style={styles.updateLink}>{t('incorrect_info_link')}</Text>
@@ -246,79 +358,35 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                 )}
             </View>
 
-            {/* Hero Overall Rating Card */}
-            <View style={styles.heroCard}>
-                <Text style={styles.heroLabel}>{t('overall_rating')}</Text>
-
-                <View style={styles.heroContent}>
-                    {overallRating != null ? (
-                        <View style={styles.heroScoreRow}>
-                            <Text style={styles.heroScore}>{overallRating.toFixed(1)}</Text>
-                            <Icon name="star" size={36} color={theme.colors.warning} style={styles.heroStar} />
-                            {timeWindow === 'overall' && (
-                                <View style={styles.heroTrendContainer}>
-                                    <HealthTrendBadge aggregates={aggregates} subcategory="overall" />
-                                </View>
-                            )}
-                        </View>
-                    ) : (
-                        <Text style={styles.noRatingsText}>{t('no_reviews')}</Text>
-                    )}
-                </View>
-
-                {/* Time Window Tabs Under Rating Score */}
-                <View style={styles.tabContainer}>
-                    {['overall', '2w', '1w'].map((window) => (
-                        <TouchableOpacity
-                            key={window}
-                            style={[
-                                styles.tabButton,
-                                timeWindow === window && styles.activeTabButton
-                            ]}
-                            onPress={() => setTimeWindow(window)}
-                            activeOpacity={0.7}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: timeWindow === window }}
-                        >
-                            <Text style={[
-                                styles.tabText,
-                                timeWindow === window && styles.activeTabText
-                            ]}>
-                                {t(`window_${window}`)}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-            </View>
-
-            {/* Subcategory Uniform Grid */}
-            {nonOverallAggs.length > 0 && (
-                <View style={styles.aggregatesSection}>
-                    <Text style={styles.sectionSubtitle}>{t('average_ratings')}</Text>
-                    <View style={styles.aggregatesGrid}>
-                        {nonOverallAggs.map(agg => (
-                            <View key={agg.subcategory} style={styles.aggItem}>
-                                <Text style={styles.aggLabel} numberOfLines={1}>
-                                    {t(agg.subcategory) || agg.subcategory.charAt(0).toUpperCase() + agg.subcategory.slice(1)}
+            {/* Parts, worst first, each a tile cracked by severity */}
+            {partAggs.length > 0 && (
+                <View style={styles.partsRow}>
+                    {partAggs.map((agg, i) => {
+                        const partCondition = getCondition(agg.average_rating);
+                        const score = agg.average_rating.toFixed(1);
+                        return (
+                            <View
+                                key={agg.subcategory}
+                                style={[styles.partCell, i > 0 && styles.partCellDivider]}
+                                accessible
+                                accessibilityLabel={t('condition_tile_a11y', {
+                                    part: partLabel(agg.subcategory),
+                                    score,
+                                    condition: t(`condition_${partCondition}`),
+                                })}
+                            >
+                                <ConditionTile condition={partCondition} size={36} />
+                                <Text style={styles.partScore}>{score}</Text>
+                                <Text style={styles.partLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                                    {partLabel(agg.subcategory)}
                                 </Text>
-                                <View style={styles.aggValueRow}>
-                                    <Text style={styles.aggValue}>{agg.average_rating.toFixed(1)}</Text>
-                                    <Icon name="star" size={14} color={theme.colors.warning} />
-                                    {timeWindow === 'overall' && (
-                                        <View style={styles.tileTrend}>
-                                            <HealthTrendBadge aggregates={aggregates} subcategory={agg.subcategory} />
-                                        </View>
-                                    )}
-                                </View>
                             </View>
-                        ))}
-                    </View>
+                        );
+                    })}
                 </View>
             )}
 
-            <View style={styles.reviewsTitleRow}>
-                <Text style={styles.sectionSubtitle}>{t('reviews')}</Text>
-            </View>
+            <Text style={styles.sectionLabel}>{t('latest_reports')}</Text>
         </View>
     );
 
@@ -373,7 +441,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                     {/* Bottom CTA Button */}
                     <View style={styles.footerContainer}>
                         <Button
-                            title={t('write_review')}
+                            title={t('rate_this_bike')}
                             onPress={() => {
                                 if (!userToken) {
                                     showToast(t('login_to_review_toast'), 'info');
@@ -387,17 +455,17 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                                 }
                                 navigation.navigate('CreateReview', { bikeId: bike.numerical_id });
                             }}
-                            variant={isReviewAllowed ? 'primary' : 'ghost'}
+                            variant="primary"
                             size="lg"
-                            disabled={!isReviewAllowed && !userToken}
                         />
                         {isAdmin && (
                             <Button
-                                title="Delete Bike (Admin)"
+                                title={t('admin_delete_bike')}
                                 onPress={handleAdminDeleteBike}
                                 variant="outline"
-                                style={{ marginTop: 12, borderColor: theme.colors.error }}
-                                textStyle={{ color: theme.colors.error }}
+                                size="sm"
+                                style={{ marginTop: 8, borderColor: theme.colors.danger }}
+                                textStyle={{ color: theme.colors.danger }}
                             />
                         )}
                     </View>
@@ -486,6 +554,10 @@ const BikeDetailsScreen = ({ route, navigation }) => {
     );
 };
 
+// Content is capped at 640px on wide screens; the cobalt band still bleeds edge to edge.
+const CONTENT_MAX = 640;
+const getBleed = () => Math.max(16, (Dimensions.get('window').width - CONTENT_MAX) / 2 + 16);
+
 const createStyles = (theme) => StyleSheet.create({
     container: {
         flex: 1,
@@ -495,189 +567,201 @@ const createStyles = (theme) => StyleSheet.create({
         flex: 1,
     },
     scrollList: {
-        paddingHorizontal: theme?.metrics?.spacing?.lg || 16,
-        paddingTop: theme?.metrics?.spacing?.md || 12,
-        paddingBottom: theme?.metrics?.spacing?.xl || 24,
+        paddingHorizontal: 16,
+        paddingBottom: theme.metrics.spacing.xl,
+        width: '100%',
+        maxWidth: CONTENT_MAX,
+        alignSelf: 'center',
     },
     headerContainer: {
-        marginBottom: theme?.metrics?.spacing?.md || 12,
+        marginBottom: theme.metrics.spacing.sm,
     },
     centerLoading: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
     },
-    bikeCard: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.lg || 16,
-        marginBottom: theme?.metrics?.spacing?.md || 12,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.sm || {}),
+    band: {
+        backgroundColor: theme.colors.header,
+        paddingHorizontal: getBleed() + 4,
+        paddingBottom: 14,
+        marginHorizontal: -getBleed(),
     },
-    bikeCardTop: {
+    backButton: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
+        alignSelf: 'flex-start',
+        minHeight: 44,
+        marginLeft: -6,
+        paddingRight: 8,
+    },
+    backText: {
+        ...theme.typography.bodyBold,
+        color: theme.colors.onHeader,
+    },
+    bandRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        gap: 12,
+    },
+    bikeNumber: {
+        ...theme.typography.display,
+        color: theme.colors.onHeader,
+        flexShrink: 1,
+    },
+    typeChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        borderWidth: 1.5,
+        borderColor: theme.colors.onHeader,
+        borderRadius: theme.metrics.radii.sm,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
         marginBottom: 8,
     },
-    title: {
-        fontSize: theme?.typography?.h2?.fontSize || 24,
-        fontWeight: 'bold',
-        color: theme.colors.text,
-    },
-    typeBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
-    },
-    electricBadge: {
-        backgroundColor: theme.colors.warning + '18',
-    },
-    mechanicalBadge: {
-        backgroundColor: theme.colors.primary + '18',
-    },
-    typeText: {
-        fontSize: 12,
-        fontWeight: '600',
-        marginLeft: 4,
+    typeChipText: {
+        ...theme.typography.label,
+        color: theme.colors.onHeader,
     },
     hashText: {
-        fontSize: 13,
+        ...theme.typography.small,
+        color: theme.colors.onHeader,
+        marginTop: 6,
+    },
+    verdictRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 16,
+        marginTop: 16,
+    },
+    verdictText: {
+        flex: 1,
+    },
+    verdictWord: {
+        ...theme.typography.h1,
+        fontSize: 34,
+        lineHeight: 36,
+    },
+    verdictReason: {
+        ...theme.typography.body,
+        color: theme.colors.text,
+        marginTop: 6,
+    },
+    scoreRow: {
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginTop: 8,
+    },
+    scoreValue: {
+        ...theme.typography.h2,
+        color: theme.colors.text,
+    },
+    scoreOutOf: {
+        ...theme.typography.caption,
+        color: theme.colors.subtext,
+    },
+    trend: {
+        alignSelf: 'center',
+    },
+    changedChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: 6,
+        marginTop: 14,
+        borderWidth: 1.5,
+        borderColor: theme.colors.text,
+        borderRadius: theme.metrics.radii.sm,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+    },
+    changedText: {
+        ...theme.typography.captionBold,
+        color: theme.colors.text,
+    },
+    tabContainer: {
+        flexDirection: 'row',
+        marginTop: 16,
+        borderWidth: 1.5,
+        borderColor: theme.colors.fieldBorder,
+        borderRadius: theme.metrics.radii.md,
+        overflow: 'hidden',
+    },
+    tabButton: {
+        flex: 1,
+        minHeight: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 4,
+    },
+    activeTabButton: {
+        backgroundColor: theme.colors.primary,
+    },
+    tabText: {
+        ...theme.typography.captionBold,
+        color: theme.colors.text,
+    },
+    activeTabText: {
+        color: theme.colors.buttonText,
+    },
+    metaRow: {
+        marginTop: 10,
+        gap: 6,
+    },
+    metaText: {
+        ...theme.typography.small,
         color: theme.colors.subtext,
     },
     editLinkBtn: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        marginTop: 10,
-        paddingTop: 8,
-        borderTopWidth: 1,
-        borderTopColor: theme.colors.border,
-        alignSelf: 'stretch',
+        alignSelf: 'flex-start',
+        minHeight: 32,
     },
     updateLink: {
-        fontSize: 13,
+        ...theme.typography.small,
         color: theme.colors.primary,
-        fontWeight: '500',
+        textDecorationLine: 'underline',
         flexShrink: 1,
     },
-    heroCard: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.lg || 16,
-        marginBottom: theme?.metrics?.spacing?.md || 12,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.sm || {}),
-    },
-    heroLabel: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: theme.colors.subtext,
-        textTransform: 'uppercase',
-        letterSpacing: 0.5,
-        marginBottom: 6,
-    },
-    heroContent: {
-        alignItems: 'flex-start',
-        marginBottom: 14,
-    },
-    heroScoreRow: {
+    partsRow: {
         flexDirection: 'row',
-        alignItems: 'center',
+        marginTop: 14,
+        borderTopWidth: 2,
+        borderBottomWidth: 2,
+        borderColor: theme.colors.rule,
     },
-    heroScore: {
-        fontSize: 42,
-        fontWeight: 'bold',
-        color: theme.colors.text,
-        letterSpacing: -1,
-    },
-    heroStar: {
-        marginLeft: 8,
-    },
-    heroTrendContainer: {
-        marginLeft: 12,
-    },
-    noRatingsText: {
-        color: theme.colors.subtext,
-        fontSize: 15,
-        marginVertical: 6,
-    },
-    tabContainer: {
-        flexDirection: 'row',
-        width: '100%',
-        backgroundColor: theme.colors.inputBackground,
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
-        padding: 3,
-    },
-    tabButton: {
+    partCell: {
         flex: 1,
-        paddingVertical: 7,
         alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: theme?.metrics?.radii?.pill || 9999,
+        paddingTop: 12,
+        paddingBottom: 10,
+        paddingHorizontal: 2,
     },
-    activeTabButton: {
-        backgroundColor: theme.colors.card,
-        ...(theme?.shadows?.sm || {}),
+    partCellDivider: {
+        borderLeftWidth: 1,
+        borderLeftColor: theme.colors.border,
     },
-    tabText: {
-        fontSize: 13,
-        color: theme.colors.subtext,
-        fontWeight: '500',
-    },
-    activeTabText: {
-        color: theme.colors.primary,
-        fontWeight: 'bold',
-    },
-    aggregatesSection: {
-        marginBottom: theme?.metrics?.spacing?.md || 12,
-    },
-    sectionSubtitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
+    partScore: {
+        ...theme.typography.h3,
         color: theme.colors.text,
-        marginBottom: theme?.metrics?.spacing?.sm || 8,
-    },
-    aggregatesGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        rowGap: 10,
-    },
-    aggItem: {
-        width: '48.5%',
-        backgroundColor: theme.colors.card,
-        padding: 12,
-        borderRadius: theme?.metrics?.radii?.md || 12,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-    },
-    aggLabel: {
-        fontSize: 13,
-        color: theme.colors.subtext,
-        fontWeight: '500',
-        marginBottom: 6,
-    },
-    aggValueRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    aggValue: {
-        fontSize: 17,
-        fontWeight: 'bold',
-        color: theme.colors.text,
-        marginRight: 4,
-    },
-    tileTrend: {
-        marginLeft: 'auto',
-    },
-    reviewsTitleRow: {
         marginTop: 6,
+    },
+    partLabel: {
+        ...theme.typography.small,
+        fontSize: 12,
+        color: theme.colors.subtext,
+    },
+    sectionLabel: {
+        ...theme.typography.label,
+        color: theme.colors.subtext,
+        marginTop: 20,
+        marginBottom: 4,
     },
     emptyText: {
         color: theme.colors.subtext,
@@ -690,11 +774,11 @@ const createStyles = (theme) => StyleSheet.create({
         marginBottom: 20,
     },
     footerContainer: {
-        paddingHorizontal: theme?.metrics?.spacing?.lg || 16,
-        paddingVertical: theme?.metrics?.spacing?.md || 12,
-        backgroundColor: theme.colors.card,
-        borderTopWidth: 1,
-        borderTopColor: theme.colors.border,
+        paddingHorizontal: getBleed(),
+        paddingVertical: 12,
+        backgroundColor: theme.colors.background,
+        borderTopWidth: 2,
+        borderTopColor: theme.colors.rule,
     },
     customModalOverlay: {
         position: 'absolute',

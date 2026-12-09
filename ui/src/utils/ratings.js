@@ -1,22 +1,23 @@
-// Rating display helpers: border colors and trend computation.
+// Rating display helpers: condition verdicts and trend computation.
 
 export const TREND_THRESHOLD = 0.2;
 
-// Semantic rating colors, aligned with the success/warning/danger tokens in ThemeContext.
-export const RATING_COLORS = {
-    dark: { good: '#34D399', warn: '#FBBF24', bad: '#F87171' },
-    light: { good: '#047857', warn: '#D97706', bad: '#DC2626' },
-};
-export const NEUTRAL_COLOR = 'transparent';
+// Condition thresholds: 4+ is sound, 3 to 4 needs a check, under 3 is a skip.
+// Colours for each condition live in the theme (theme.colors.condition).
+export const CONDITION_GOOD_MIN = 4;
+export const CONDITION_CHECK_MIN = 3;
 
-// Returns a border color for a given aggregate rating.
-export const getBorderColor = (rating, isDark = false) => {
-    const colors = RATING_COLORS[isDark ? 'dark' : 'light'];
-    if (rating == null) return NEUTRAL_COLOR;
-    if (rating >= 4) return colors.good;
-    if (rating >= 3) return colors.warn;
-    return colors.bad;
+// Returns 'good' | 'check' | 'skip' for a rating, or null when there is no rating.
+export const getCondition = (rating) => {
+    if (rating == null || Number.isNaN(rating)) return null;
+    if (rating >= CONDITION_GOOD_MIN) return 'good';
+    if (rating >= CONDITION_CHECK_MIN) return 'check';
+    return 'skip';
 };
+
+// Orders part aggregates worst first, so the weakest part leads.
+export const sortWorstFirst = (aggs) =>
+    [...(aggs || [])].sort((a, b) => a.average_rating - b.average_rating);
 
 // Computes a trend ('improving' | 'degrading' | 'stable') by comparing
 // the most recent week (w1) against the previous two weeks (w2).

@@ -12,6 +12,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@react-navigation/bottom-tabs": "^7.9.0",
     "@react-navigation/native": "^7.1.26",
@@ -20,6 +21,7 @@
     "axios": "^1.13.2",
     "expo": "^57.0.21",
     "expo-camera": "~57.0.4",
+    "expo-font": "~57.0.4",
     "expo-haptics": "~57.0.2",
     "expo-image": "~57.0.5",
     "expo-image-picker": "~57.0.16",
