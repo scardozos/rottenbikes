@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Platform, Dimensions, useWindowDimensions } from 'react-native';
 
 // Big screens (desktop monitors, especially vertical ones) draw the whole app
@@ -37,4 +38,14 @@ export const installWebZoom = () => {
     };
     apply();
     window.addEventListener('resize', apply);
+};
+
+// Lines a stack header's title up with a centred content column of maxWidth
+// (whose own left edge sits at the screen edge plus `gutter` on narrow screens).
+export const useHeaderTitleInset = (navigation, maxWidth, gutter = 16) => {
+    const { width } = useViewport();
+    const inset = Math.max(0, (width - maxWidth) / 2 - gutter);
+    useEffect(() => {
+        navigation.setOptions({ headerTitleContainerStyle: { paddingLeft: inset } });
+    }, [navigation, inset]);
 };

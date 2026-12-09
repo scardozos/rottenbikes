@@ -1,6 +1,7 @@
 import React, { useEffect, useContext, useState, useCallback } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 import Button from '../components/Button';
+import AuthLayout from '../components/AuthLayout';
 import { AuthContext } from '../context/AuthContext';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
@@ -65,69 +66,51 @@ const ConfirmLoginScreen = ({ route, navigation }) => {
     };
 
     const styles = React.useMemo(() => createStyles(theme), [theme]);
+    const goToLogin = () => navigation.navigate('Public', { screen: 'Login' });
 
     if (status === 'ready') {
         return (
-            <View style={styles.container}>
-                <Text style={styles.title}>{t('finish_login')}</Text>
-                <Text style={styles.text}>{t('click_to_complete')}</Text>
-                <View style={{ marginTop: 20, width: '100%' }}>
-                    <Button title={t('confirm_login_btn')} onPress={handleConfirm} disabled={submitting} loading={submitting} variant="primary" />
-                </View>
-                <View style={{ marginTop: 10, width: '100%' }}>
-                    <Button title={t('cancel')} onPress={() => navigation.navigate('Public', { screen: 'Login' })} variant="ghost" disabled={submitting} />
-                </View>
-            </View>
+            <AuthLayout title={t('finish_login')} lead={t('click_to_complete')}>
+                <Button title={t('confirm_login_btn')} onPress={handleConfirm} disabled={submitting} loading={submitting} variant="primary" size="lg" style={styles.fullWidth} />
+                <Button title={t('cancel')} onPress={goToLogin} variant="ghost" disabled={submitting} style={styles.fullWidth} />
+            </AuthLayout>
         );
     }
 
     if (status === 'loading') {
         return (
-            <View style={styles.container}>
-                <ActivityIndicator size="large" color={theme.colors.primary} />
-                <Text style={styles.text}>{t('confirming_login')}</Text>
-            </View>
+            <AuthLayout title={t('confirming_login')}>
+                <ActivityIndicator size="large" color={theme.colors.primary} style={styles.spinner} />
+            </AuthLayout>
         );
     }
 
     if (status === 'error') {
         return (
-            <View style={styles.container}>
-                <Text style={[styles.text, { color: theme.colors.error, marginBottom: 20 }]}>{errorMsg}</Text>
-                <Button title={t('back_to_login')} onPress={() => navigation.navigate('Public', { screen: 'Login' })} variant="primary" />
-            </View>
+            <AuthLayout title={errorMsg}>
+                <Button title={t('back_to_login')} onPress={goToLogin} variant="primary" size="lg" style={styles.fullWidth} />
+            </AuthLayout>
         );
     }
 
     if (status === 'success') {
         return (
-            <View style={styles.container}>
-                <Text style={[styles.text, styles.successText]}>
-                    {t('login_confirmed_success')}
-                </Text>
-                <Text style={styles.subText}>
-                    {t('redirecting')}
-                </Text>
-                <View style={{ marginTop: 20, width: '100%' }}>
-                    <Button
-                        title={t('continue_to_app')}
-                        onPress={handleContinueToApp}
-                        variant="primary"
-                    />
-                </View>
-            </View>
+            <AuthLayout title={t('login_confirmed_success')} lead={t('redirecting')}>
+                <Button title={t('continue_to_app')} onPress={handleContinueToApp} variant="primary" size="lg" style={styles.fullWidth} />
+            </AuthLayout>
         );
     }
 
     return null;
 };
 
-const createStyles = (theme) => StyleSheet.create({
-    container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: theme.colors.background },
-    title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20, textAlign: 'center', color: theme.colors.text },
-    text: { fontSize: 18, marginTop: 10, textAlign: 'center', color: theme.colors.text },
-    successText: { color: theme.colors.success, fontWeight: 'bold', fontSize: 24 },
-    subText: { fontSize: 14, color: theme.colors.subtext, marginTop: 10 }
+const createStyles = () => StyleSheet.create({
+    fullWidth: {
+        width: '100%',
+    },
+    spinner: {
+        alignSelf: 'flex-start',
+    },
 });
 
 export default ConfirmLoginScreen;

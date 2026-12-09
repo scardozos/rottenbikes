@@ -33,6 +33,8 @@ const BikeDetailsScreen = ({ route, navigation }) => {
     const [reviews, setReviews] = useState([]);
     const [aggregates, setAggregates] = useState([]);
     const [loading, setLoading] = useState(true);
+    // null | 'not_found' | 'failed': why the bike couldn't be shown.
+    const [loadError, setLoadError] = useState(null);
     const [sortBy, setSortBy] = useState('date'); // 'date' | 'rating'
     const [sortOrder, setSortOrder] = useState('desc'); // 'asc' | 'desc'
     const [timeWindow, setTimeWindow] = useState('2w'); // '1w', '2w', 'overall'
@@ -149,7 +151,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
         } else {
             Alert.alert(
                 t('admin_delete_bike'),
-                `Are you sure you want to delete bike ${bike.numerical_id}? This will also delete all of its reviews.`,
+                t('admin_delete_bike_confirm', { id: bike.numerical_id }),
                 [
                     { text: t('cancel'), style: 'cancel' },
                     { text: t('delete'), style: 'destructive', onPress: doDelete }
@@ -167,6 +169,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
             const res = await api.get(`/bikes/${targetId}/details?limit=${REVIEWS_LIMIT}&offset=0`);
             const details = res.data;
 
+            setLoadError(null);
             setBike(prev => ({ ...prev, ...details }));
             const initialReviews = details.reviews || [];
             setReviews(initialReviews);
@@ -201,6 +204,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
             }
         } catch (e) {
             console.error("Failed to fetch bike details", e);
+            setLoadError(e.response?.status === 404 ? 'not_found' : 'failed');
         } finally {
             setLoading(false);
         }
@@ -423,6 +427,36 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                 <View style={styles.centerLoading}>
                     <ActivityIndicator size="large" color={theme.colors.primary} />
                 </View>
+            ) : loadError && !bike.created_at ? (
+                // Couldn't load: say why, offer a retry for network/server errors.
+                <View style={styles.mainContent}>
+                    <View style={[styles.band, { paddingTop: insets.top + 8 }]}>
+                        <TouchableOpacity
+                            onPress={goBack}
+                            style={styles.backButton}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('back')}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                            <Icon name="chevron-back" size={22} color={theme.colors.onHeader} />
+                            <Text style={styles.backText}>{navigation.canGoBack() ? t('back') : t('back_to_bikes')}</Text>
+                        </TouchableOpacity>
+                        <Text style={styles.bikeNumber} accessibilityRole="header" numberOfLines={1}>
+                            {t('bike_number', { numerical_id: bike.numerical_id })}
+                        </Text>
+                    </View>
+                    <View style={styles.errorBody}>
+                        <Text style={styles.errorTitle}>
+                            {loadError === 'not_found' ? t('bike_not_found_title') : t('bike_load_failed_title')}
+                        </Text>
+                        <Text style={styles.errorHint}>
+                            {loadError === 'not_found' ? t('bike_not_found_hint') : t('bike_load_failed_hint')}
+                        </Text>
+                        {loadError === 'failed' && (
+                            <Button title={t('retry')} onPress={() => fetchData()} variant="primary" size="lg" style={styles.errorButton} />
+                        )}
+                    </View>
+                </View>
             ) : (
                 <View style={styles.mainContent}>
                     <FlatList
@@ -595,6 +629,27 @@ const createStyles = (theme) => StyleSheet.create({
     },
     headerContainer: {
         marginBottom: theme.metrics.spacing.sm,
+    },
+    errorBody: {
+        width: '100%',
+        maxWidth: CONTENT_MAX,
+        alignSelf: 'center',
+        paddingHorizontal: 16,
+        paddingTop: 28,
+    },
+    errorTitle: {
+        ...theme.typography.h2,
+        color: theme.colors.text,
+    },
+    errorHint: {
+        ...theme.typography.body,
+        color: theme.colors.subtext,
+        marginTop: 8,
+    },
+    errorButton: {
+        marginTop: 20,
+        alignSelf: 'flex-start',
+        minWidth: 160,
     },
     centerLoading: {
         flex: 1,

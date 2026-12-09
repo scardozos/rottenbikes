@@ -1,5 +1,5 @@
 import React, { useState, useRef, useContext, useEffect } from 'react';
-import { Text, View, StyleSheet, Platform, Alert, KeyboardAvoidingView, Pressable, Keyboard, TextInput } from 'react-native';
+import { Text, View, StyleSheet, Platform, KeyboardAvoidingView, Pressable, Keyboard, TextInput } from 'react-native';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContext';
@@ -17,6 +17,8 @@ const HomeScreen = ({ navigation }) => {
     const [manualId, setManualId] = useState('');
     const [isInputActive, setIsInputActive] = useState(false);
     const [entryFocused, setEntryFocused] = useState(false);
+    // A lookup that found no bike: { kind: 'number', id } or { kind: 'qr', hash }.
+    const [notFound, setNotFound] = useState(null);
     const { showToast } = useToast();
     const { t } = useContext(LanguageContext);
     const isScanning = useRef(false);
@@ -50,24 +52,7 @@ const HomeScreen = ({ navigation }) => {
             setManualId('');
         } catch (e) {
             if (e.response && e.response.status === 404) {
-                if (Platform.OS === 'web') {
-                    const create = window.confirm(`Bike #${bikeId} not found. Would you like to create it?`);
-                    if (create) {
-                        navigation.navigate('BikesList', { screen: 'CreateBike', params: { initialNumericalId: bikeId, origin: BIKE_ORIGIN.MANUAL } });
-                    }
-                } else {
-                    Alert.alert(
-                        "Bike Not Found",
-                        `Bike #${bikeId} not found. Would you like to create it?`,
-                        [
-                            { text: "Cancel", style: "cancel" },
-                            {
-                                text: "Create",
-                                onPress: () => navigation.navigate('BikesList', { screen: 'CreateBike', params: { initialNumericalId: bikeId, origin: BIKE_ORIGIN.MANUAL } })
-                            }
-                        ]
-                    );
-                }
+                setNotFound({ kind: 'number', id: bikeId });
             } else {
                 const errMsg = e.response?.data?.error || t('scan_lookup_failed');
                 showToast(errMsg, "error");
@@ -96,30 +81,32 @@ const HomeScreen = ({ navigation }) => {
             }
         } catch (e) {
             if (e.response && e.response.status === 404) {
-                // Unknown QR: offer to create the bike, flagged as scan-born.
-                if (Platform.OS === 'web') {
-                    const create = window.confirm(`No bike found with Hash ID: ${data}. Create it?`);
-                    if (create) {
-                        navigation.navigate('BikesList', { screen: 'CreateBike', params: { initialHashId: data, origin: BIKE_ORIGIN.SCAN } });
-                    } else {
-                        isScanning.current = false;
-                    }
-                } else {
-                    Alert.alert(
-                        "Not Found",
-                        `No bike found with Hash ID: ${data}. Would you like to create it?`,
-                        [
-                            { text: "Cancel", onPress: () => { isScanning.current = false; }, style: "cancel" },
-                            { text: "Create", onPress: () => navigation.navigate('BikesList', { screen: 'CreateBike', params: { initialHashId: data, origin: BIKE_ORIGIN.SCAN } }) }
-                        ]
-                    );
-                }
+                // Unknown QR: offer to create the bike, flagged as scan-born. Scanning
+                // stays paused until the rider adds the bike or cancels.
+                setNotFound({ kind: 'qr', hash: data });
+            } else if (e.response && e.response.status === 400) {
+                // A QR code that isn't a bike's (a website, a ticket...).
+                showToast(t('qr_not_a_bike'), 'error');
+                isScanning.current = false;
             } else {
                 const errMsg = e.response?.data?.error || t('scan_lookup_failed');
                 showToast(errMsg, "error");
                 isScanning.current = false;
             }
         }
+    };
+
+    const dismissNotFound = () => {
+        setNotFound(null);
+        isScanning.current = false;
+    };
+
+    const addNotFoundBike = () => {
+        const params = notFound.kind === 'qr'
+            ? { initialHashId: notFound.hash, origin: BIKE_ORIGIN.SCAN }
+            : { initialNumericalId: notFound.id, origin: BIKE_ORIGIN.MANUAL };
+        dismissNotFound();
+        navigation.navigate('BikesList', { screen: 'CreateBike', params });
     };
 
     const stylesInternal = React.useMemo(() => createStyles(theme), [theme]);
@@ -161,6 +148,21 @@ const HomeScreen = ({ navigation }) => {
         </View>
     );
 
+    const notFoundPanel = notFound ? (
+        <View style={stylesInternal.notFound} accessibilityLiveRegion="polite">
+            <Text style={stylesInternal.notFoundTitle}>
+                {notFound.kind === 'qr'
+                    ? t('not_found_qr_title')
+                    : t('not_found_number_title', { id: notFound.id })}
+            </Text>
+            <Text style={stylesInternal.notFoundHint}>{t('not_found_hint')}</Text>
+            <View style={stylesInternal.notFoundActions}>
+                <Button title={t('cancel')} onPress={dismissNotFound} variant="outline" style={stylesInternal.notFoundButton} />
+                <Button title={t('add_this_bike')} onPress={addNotFoundBike} variant="primary" style={stylesInternal.notFoundButton} />
+            </View>
+        </View>
+    ) : null;
+
     const content = (
         <KeyboardAvoidingView
             style={stylesInternal.container}
@@ -195,6 +197,7 @@ const HomeScreen = ({ navigation }) => {
                     </View>
 
                     <View style={stylesInternal.entryPanel}>
+                        {notFoundPanel}
                         <Text style={stylesInternal.entryLabel}>{t('enter_manual_id')}</Text>
                         {numberEntry}
                     </View>
@@ -208,6 +211,7 @@ const HomeScreen = ({ navigation }) => {
                             <Text style={stylesInternal.desktopSubtitle}>{t('desktop_subtitle')}</Text>
                         </View>
                         {numberEntry}
+                        {notFound && <View style={stylesInternal.desktopNotFound}>{notFoundPanel}</View>}
                     </View>
                 </View>
             )}
@@ -334,6 +338,34 @@ const createStyles = (theme) => StyleSheet.create({
     goButton: {
         minWidth: 88,
         minHeight: 64,
+    },
+    notFound: {
+        padding: 14,
+        marginBottom: 12,
+        borderWidth: 1.5,
+        borderColor: theme.colors.fieldBorder,
+        borderRadius: theme.metrics.radii.md,
+        backgroundColor: theme.colors.card,
+    },
+    desktopNotFound: {
+        marginTop: 16,
+    },
+    notFoundTitle: {
+        ...theme.typography.bodyBold,
+        color: theme.colors.text,
+    },
+    notFoundHint: {
+        ...theme.typography.caption,
+        color: theme.colors.subtext,
+        marginTop: 4,
+    },
+    notFoundActions: {
+        flexDirection: 'row',
+        gap: 10,
+        marginTop: 12,
+    },
+    notFoundButton: {
+        flex: 1,
     },
     desktopStage: {
         flex: 1,

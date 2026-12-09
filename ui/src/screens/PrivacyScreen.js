@@ -1,14 +1,36 @@
 import React, { useContext } from 'react';
-import { View, ScrollView, Text, StyleSheet, Platform, TouchableOpacity, Linking } from 'react-native';
+import { View, ScrollView, Text, StyleSheet, Platform, Linking } from 'react-native';
 import { ThemeContext } from '../context/ThemeContext';
+import { useHeaderTitleInset } from '../utils/viewport';
 import { LanguageContext } from '../context/LanguageContext';
 
 const CONTACT_EMAIL = 'privacy@rottenbik.es';
+
+const openExternal = (onOpen, url) => () => onOpen(url);
+
+const Bullets = ({ items, t, styles }) => (
+    <View style={styles.bulletList}>
+        {items.map((key) => (
+            <View key={key} style={styles.bulletRow}>
+                <View style={styles.bulletMark} />
+                <Text style={styles.bulletText}>{t(key)}</Text>
+            </View>
+        ))}
+    </View>
+);
+
+const ExternalLink = ({ url, onOpen, styles, children }) => (
+    <Text style={styles.link} onPress={openExternal(onOpen, url)} accessibilityRole="link">
+        {children}
+    </Text>
+);
 
 const PrivacyScreen = ({ navigation }) => {
     const { theme } = useContext(ThemeContext);
     const { t } = useContext(LanguageContext);
     const styles = React.useMemo(() => createStyles(theme), [theme]);
+    // Line the header title up with the text column on wide screens.
+    useHeaderTitleInset(navigation, MEASURE);
 
     const handleLinkPress = (url) => {
         if (Platform.OS === 'web') {
@@ -20,117 +42,77 @@ const PrivacyScreen = ({ navigation }) => {
 
     return (
         <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-            <Text style={styles.header}>{t('privacy_and_terms_title')}</Text>
-
-            {/* Privacy Policy Section */}
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>🔒 {t('privacy_policy_title')}</Text>
+            <View style={styles.column}>
+                <Text style={styles.sectionTitle} accessibilityRole="header">{t('privacy_policy_title')}</Text>
                 <Text style={styles.updated}>{t('privacy_last_updated')}</Text>
                 <Text style={styles.paragraph}>{t('privacy_intro')}</Text>
 
-                <Text style={styles.subTitle}>{t('controller_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('controller_title')}</Text>
                 <Text style={styles.paragraph}>{t('controller_text')}</Text>
-                <TouchableOpacity onPress={() => handleLinkPress(`mailto:${CONTACT_EMAIL}`)}>
-                    <Text style={styles.link}>{CONTACT_EMAIL}</Text>
-                </TouchableOpacity>
+                <ExternalLink styles={styles} onOpen={handleLinkPress} url={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</ExternalLink>
 
-                <Text style={styles.subTitle}>{t('data_collection_title')}</Text>
-                <View style={styles.bulletList}>
-                    <Text style={styles.bulletItem}>• {t('data_collection_account')}</Text>
-                    <Text style={styles.bulletItem}>• {t('data_collection_content')}</Text>
-                    <Text style={styles.bulletItem}>• {t('data_collection_scans')}</Text>
-                    <Text style={styles.bulletItem}>• {t('data_collection_session')}</Text>
-                    <Text style={styles.bulletItem}>• {t('data_collection_moderation')}</Text>
-                </View>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('data_collection_title')}</Text>
+                <Bullets t={t} styles={styles} items={['data_collection_account', 'data_collection_content', 'data_collection_scans', 'data_collection_session', 'data_collection_moderation']} />
                 <Text style={styles.paragraph}>{t('data_collection_not')}</Text>
 
-                <Text style={styles.subTitle}>{t('legal_basis_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('legal_basis_title')}</Text>
                 <Text style={styles.paragraph}>{t('legal_basis_text')}</Text>
 
-                <Text style={styles.subTitle}>{t('storage_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('storage_title')}</Text>
                 <Text style={styles.paragraph}>{t('storage_text')}</Text>
 
-                <Text style={styles.subTitle}>{t('third_party_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('third_party_title')}</Text>
 
-                <Text style={styles.subTitle}>{t('mailtrap_title')}</Text>
-                <Text style={styles.paragraph}>
-                    {t('mailtrap_text')}
-                </Text>
-                <TouchableOpacity onPress={() => handleLinkPress('https://docs.mailtrap.io/account-and-organization/privacy-and-security/gdpr-compliance')}>
-                    <Text style={styles.link}>
-                        {t('mailtrap_link_text')}
-                    </Text>
-                </TouchableOpacity>
+                <Text style={styles.minorTitle} accessibilityRole="header">{t('mailtrap_title')}</Text>
+                <Text style={styles.paragraph}>{t('mailtrap_text')}</Text>
+                <ExternalLink styles={styles} onOpen={handleLinkPress} url="https://docs.mailtrap.io/account-and-organization/privacy-and-security/gdpr-compliance">{t('mailtrap_link_text')}</ExternalLink>
 
-                <Text style={styles.subTitle}>{t('hcaptcha_title')}</Text>
-                <Text style={styles.paragraph}>
-                    {t('hcaptcha_text')}
-                </Text>
-                <TouchableOpacity onPress={() => handleLinkPress('https://www.hcaptcha.com/privacy')}>
-                    <Text style={styles.link}>
-                        {t('hcaptcha_link_text')}
-                    </Text>
-                </TouchableOpacity>
+                <Text style={styles.minorTitle} accessibilityRole="header">{t('hcaptcha_title')}</Text>
+                <Text style={styles.paragraph}>{t('hcaptcha_text')}</Text>
+                <ExternalLink styles={styles} onOpen={handleLinkPress} url="https://www.hcaptcha.com/privacy">{t('hcaptcha_link_text')}</ExternalLink>
 
-                <Text style={styles.subTitle}>{t('transfers_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('transfers_title')}</Text>
                 <Text style={styles.paragraph}>{t('transfers_text')}</Text>
 
-                <Text style={styles.subTitle}>{t('retention_title')}</Text>
-                <View style={styles.bulletList}>
-                    <Text style={styles.bulletItem}>• {t('retention_account')}</Text>
-                    <Text style={styles.bulletItem}>• {t('retention_login')}</Text>
-                    <Text style={styles.bulletItem}>• {t('retention_deletion')}</Text>
-                    <Text style={styles.bulletItem}>• {t('retention_moderation')}</Text>
-                </View>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('retention_title')}</Text>
+                <Bullets t={t} styles={styles} items={['retention_account', 'retention_login', 'retention_deletion', 'retention_moderation']} />
 
-                <Text style={styles.subTitle}>{t('rights_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('rights_title')}</Text>
                 <Text style={styles.paragraph}>{t('rights_text')}</Text>
-                <TouchableOpacity onPress={() => handleLinkPress('https://www.aepd.es')}>
-                    <Text style={styles.link}>{t('aepd_link_text')}</Text>
-                </TouchableOpacity>
+                <ExternalLink styles={styles} onOpen={handleLinkPress} url="https://www.aepd.es">{t('aepd_link_text')}</ExternalLink>
 
-                <Text style={styles.subTitle}>{t('age_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('age_title')}</Text>
                 <Text style={styles.paragraph}>{t('age_text')}</Text>
-            </View>
 
-            {/* Legal Notice & Terms Section */}
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>📜 {t('terms_conditions_title')}</Text>
+                <Text style={[styles.sectionTitle, styles.sectionTitleNext]} accessibilityRole="header">{t('terms_conditions_title')}</Text>
 
-                <Text style={styles.subTitle}>{t('legal_owner_title')}</Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('legal_owner_title')}</Text>
                 <Text style={styles.paragraph}>{t('legal_owner_text')}</Text>
-                <TouchableOpacity onPress={() => handleLinkPress(`mailto:${CONTACT_EMAIL}`)}>
-                    <Text style={styles.link}>{CONTACT_EMAIL}</Text>
-                </TouchableOpacity>
+                <ExternalLink styles={styles} onOpen={handleLinkPress} url={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</ExternalLink>
 
-                <Text style={styles.subTitle}>{t('affiliation_title')}</Text>
-                <Text style={styles.paragraph}>
-                    {t('affiliation_text')}
-                </Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('affiliation_title')}</Text>
+                <Text style={styles.paragraph}>{t('affiliation_text')}</Text>
 
-                <Text style={styles.subTitle}>{t('user_content_title')}</Text>
-                <Text style={styles.paragraph}>
-                    {t('user_content_text')}
-                </Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('user_content_title')}</Text>
+                <Text style={styles.paragraph}>{t('user_content_text')}</Text>
 
-                <Text style={styles.subTitle}>{t('abuse_policy_title')}</Text>
-                <Text style={styles.paragraph}>
-                    {t('abuse_policy_text')}
-                </Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('abuse_policy_title')}</Text>
+                <Text style={styles.paragraph}>{t('abuse_policy_text')}</Text>
 
-                <Text style={styles.subTitle}>{t('rate_limits_title')}</Text>
-                <Text style={styles.paragraph}>
-                    {t('rate_limits_text')}
-                </Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('rate_limits_title')}</Text>
+                <Text style={styles.paragraph}>{t('rate_limits_text')}</Text>
 
-                <Text style={styles.subTitle}>{t('accuracy_title')}</Text>
-                <Text style={styles.paragraph}>
-                    {t('accuracy_text')}
-                </Text>
+                <Text style={styles.subTitle} accessibilityRole="header">{t('accuracy_title')}</Text>
+                <Text style={styles.paragraph}>{t('accuracy_text')}</Text>
             </View>
         </ScrollView>
     );
 };
+
+// About 70 characters per line at body size: comfortable for long reading.
+const MEASURE = 620;
+// Long-form reading gets a little more line height than UI body text.
+const READING_LINE = 25;
 
 const createStyles = (theme) => StyleSheet.create({
     container: {
@@ -138,76 +120,78 @@ const createStyles = (theme) => StyleSheet.create({
         backgroundColor: theme.colors.background,
     },
     contentContainer: {
-        padding: 20,
-        paddingBottom: 50,
-        maxWidth: 800,
-        alignSelf: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 24,
+        paddingBottom: 56,
+    },
+    column: {
         width: '100%',
-    },
-    header: {
-        fontSize: 32,
-        fontWeight: 'bold',
-        marginBottom: 30,
-        color: theme.colors.text,
-        textAlign: 'center',
-    },
-    section: {
-        marginBottom: 30,
-        backgroundColor: theme.colors.card,
-        borderRadius: 12,
-        padding: 20,
-        shadowColor: "#000",
-        shadowOffset: {
-            width: 0,
-            height: 2,
-        },
-        shadowOpacity: 0.1,
-        shadowRadius: 3.84,
-        elevation: 5,
+        maxWidth: MEASURE,
+        alignSelf: 'center',
     },
     sectionTitle: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        marginBottom: 20,
+        ...theme.typography.h1,
         color: theme.colors.text,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
-        paddingBottom: 10,
+        paddingBottom: 12,
+        marginBottom: 12,
+        borderBottomWidth: 2,
+        borderBottomColor: theme.colors.rule,
     },
-    subTitle: {
-        fontSize: 18,
-        fontWeight: '600',
-        marginTop: 15,
-        marginBottom: 10,
-        color: theme.colors.text,
+    sectionTitleNext: {
+        marginTop: 56,
     },
     updated: {
-        fontSize: 14,
+        ...theme.typography.caption,
         color: theme.colors.subtext,
-        marginBottom: 10,
+        marginBottom: 16,
+    },
+    subTitle: {
+        ...theme.typography.h3,
+        color: theme.colors.text,
+        marginTop: 32,
+        marginBottom: 8,
+    },
+    minorTitle: {
+        ...theme.typography.bodyBold,
+        color: theme.colors.text,
+        marginTop: 20,
+        marginBottom: 4,
     },
     paragraph: {
-        fontSize: 16,
-        lineHeight: 24,
+        ...theme.typography.body,
+        lineHeight: READING_LINE,
         color: theme.colors.text,
-        marginBottom: 10,
+        marginBottom: 12,
     },
     bulletList: {
-        marginBottom: 10,
-        paddingLeft: 10,
+        marginBottom: 12,
+        gap: 8,
     },
-    bulletItem: {
-        fontSize: 16,
-        lineHeight: 24,
+    bulletRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 12,
+    },
+    // A small square tile as the bullet; aligned to the first line's x-height.
+    bulletMark: {
+        width: 6,
+        height: 6,
+        marginTop: 10,
+        backgroundColor: theme.colors.subtext,
+    },
+    bulletText: {
+        ...theme.typography.body,
+        lineHeight: READING_LINE,
+        flex: 1,
         color: theme.colors.text,
-        marginBottom: 5,
     },
     link: {
-        fontSize: 16,
+        ...theme.typography.bodyBold,
+        alignSelf: 'flex-start',
         color: theme.colors.primary,
         textDecorationLine: 'underline',
-        marginTop: 5,
-    }
+        marginBottom: 12,
+    },
 });
 
 export default PrivacyScreen;

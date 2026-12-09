@@ -52,6 +52,11 @@ export default {
     enter_manual_id: 'Or enter Bike ID manually:',
     bike_id_placeholder: 'Bike ID (e.g. 123)',
     go: 'Go',
+    not_found_number_title: "Nº {id} isn't in RottenBikes yet.",
+    not_found_qr_title: "This QR code isn't linked to a bike yet.",
+    not_found_hint: 'Add it so riders can rate it.',
+    add_this_bike: 'Add this bike',
+    qr_not_a_bike: "That QR code isn't a bike's code.",
     scanner_paused: 'Scanner Paused',
 
     // Create Bike
@@ -94,6 +99,7 @@ export default {
 
 
     // Settings
+    logged_in_as: 'Logged in as {username}',
     appearance: 'Appearance',
     dark_mode: 'Dark Mode',
     account: 'Account',
@@ -102,6 +108,7 @@ export default {
     bike_title: 'Bike #{numerical_id}',
     hash_id_label: 'Hash ID: {hash_id}',
     type_label: 'Type: {type}',
+    bike_type: 'Type',
     electric: 'Electric',
     mechanical: 'Mechanical',
     average_ratings: 'Average Ratings',
@@ -284,6 +291,10 @@ export default {
     edit_review: "Edit review",
     no_more_bikes: "No more bikes",
     resend_link: "Send a new email",
+    bike_not_found_title: "This bike isn't in RottenBikes yet.",
+    bike_not_found_hint: 'Scan its QR code or type its number on Home to add it.',
+    bike_load_failed_title: "Couldn't load this bike.",
+    bike_load_failed_hint: 'Check your connection and try again.',
     retry: "Retry",
     review_by: "Review by",
     stars: "stars",

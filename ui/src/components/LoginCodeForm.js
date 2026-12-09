@@ -2,7 +2,6 @@ import React, { useContext, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Button from './Button';
 import Input from './Input';
-import Icon from './Icon';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
 import { LOGIN_CODE_LENGTH, normalizeLoginCode, isCompleteLoginCode } from '../utils/loginCode';
@@ -52,8 +51,8 @@ const LoginCodeForm = ({ onSubmit }) => {
                 autoComplete="one-time-code"
                 maxLength={LOGIN_CODE_LENGTH + 2}
                 error={error || undefined}
-                inputStyle={styles.codeInput}
-                leftIcon={<Icon name="keypad-outline" size={20} color={theme.colors.subtext} />}
+                inputStyle={[theme.typography.h1, styles.codeInput]}
+                style={styles.codeField}
             />
             <Button
                 title={t('login_with_code')}
@@ -61,7 +60,7 @@ const LoginCodeForm = ({ onSubmit }) => {
                 disabled={!isCompleteLoginCode(code) || submitting}
                 loading={submitting}
                 variant="primary"
-                size="md"
+                size="lg"
                 style={styles.button}
             />
         </View>
@@ -73,9 +72,12 @@ const styles = StyleSheet.create({
         width: '100%',
         marginBottom: 12,
     },
+    // Large digits, like the bike number entry on Home.
+    codeField: {
+        minHeight: 64,
+    },
     codeInput: {
-        fontSize: 20,
-        letterSpacing: 6,
+        letterSpacing: 8,
     },
     button: {
         width: '100%',

@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, StyleSheet, Switch, Alert } from 'react-native';
+import { View, Text, StyleSheet, Alert, ScrollView } from 'react-native';
 import Button from '../components/Button';
 import Input from '../components/Input';
+import BikeTypeToggle from '../components/BikeTypeToggle';
 import ErrorBoundary from '../components/ErrorBoundary';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContext';
+import { useHeaderTitleInset } from '../utils/viewport';
 import { LanguageContext } from '../context/LanguageContext';
 
 import { useSession, BIKE_ORIGIN } from '../context/SessionContext';
@@ -15,6 +17,8 @@ const CreateBikeScreen = ({ route, navigation }) => {
     const { initialNumericalId, initialHashId, origin } = route.params || {};
     const { showToast } = useToast();
     const { theme } = useContext(ThemeContext);
+    // Line the header title up with the 640px form column on wide screens.
+    useHeaderTitleInset(navigation, 640);
     const { t } = useContext(LanguageContext);
     const { validateBike } = useSession();
 
@@ -79,21 +83,23 @@ const CreateBikeScreen = ({ route, navigation }) => {
 
     return (
         <ErrorBoundary>
-            <CreateBikeContent {...{ theme, styles, numericalId, setNumericalId, hashId, setHashId, isElectric, setIsElectric, loading, handleSubmit, t }} />
+            <CreateBikeContent {...{ styles, numericalId, setNumericalId, hashId, setHashId, isElectric, setIsElectric, loading, handleSubmit, t }} />
         </ErrorBoundary>
     );
 };
 
-const CreateBikeContent = ({ theme, styles, numericalId, setNumericalId, hashId, setHashId, isElectric, setIsElectric, loading, handleSubmit, t }) => (
-    <View style={styles.container}>
-        <Text style={styles.title}>{t('add_new_bike')}</Text>
-        <View style={styles.formCard}>
+const CreateBikeContent = ({ styles, numericalId, setNumericalId, hashId, setHashId, isElectric, setIsElectric, loading, handleSubmit, t }) => (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.column}>
+            <Text style={styles.title} accessibilityRole="header">{t('add_new_bike')}</Text>
+
             <Input
                 label={t('numerical_id')}
                 placeholder={t('numerical_id_placeholder')}
                 value={numericalId ? String(numericalId) : ''}
                 onChangeText={setNumericalId}
-                keyboardType="numeric"
+                keyboardType="number-pad"
+                inputMode="numeric"
             />
 
             <Input
@@ -101,17 +107,11 @@ const CreateBikeContent = ({ theme, styles, numericalId, setNumericalId, hashId,
                 placeholder={t('hash_id_placeholder')}
                 value={hashId}
                 onChangeText={setHashId}
+                autoCapitalize="none"
+                autoCorrect={false}
             />
 
-            <View style={styles.switchContainer}>
-                <Text style={styles.switchText}>{t('electric_bike')}</Text>
-                <Switch
-                    value={isElectric}
-                    onValueChange={setIsElectric}
-                    trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-                    thumbColor={theme.colors.buttonText}
-                />
-            </View>
+            <BikeTypeToggle isElectric={isElectric} onChange={setIsElectric} />
 
             <Button
                 title={t('create_bike_btn')}
@@ -120,43 +120,41 @@ const CreateBikeContent = ({ theme, styles, numericalId, setNumericalId, hashId,
                 loading={loading}
                 variant="primary"
                 size="lg"
-                style={{ marginTop: 8 }}
+                style={styles.submit}
             />
         </View>
-    </View>
+    </ScrollView>
 );
 
-const createStyles = (theme) => StyleSheet.create({
+export const createBikeFormStyles = (theme) => StyleSheet.create({
     container: {
         flex: 1,
-        padding: theme?.metrics?.spacing?.lg || 16,
         backgroundColor: theme.colors.background,
     },
+    content: {
+        paddingHorizontal: 16,
+        paddingTop: 24,
+        paddingBottom: 48,
+    },
+    column: {
+        width: '100%',
+        maxWidth: 640,
+        alignSelf: 'center',
+    },
     title: {
-        fontSize: theme?.typography?.h2?.fontSize || 24,
-        fontWeight: 'bold',
-        marginBottom: theme?.metrics?.spacing?.lg || 16,
+        ...theme.typography.h1,
         color: theme.colors.text,
+        paddingBottom: 12,
+        marginBottom: 20,
+        borderBottomWidth: 2,
+        borderBottomColor: theme.colors.rule,
     },
-    formCard: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.lg || 16,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.sm || {}),
-    },
-    switchContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginVertical: 12,
-        justifyContent: 'space-between',
-    },
-    switchText: {
-        fontSize: 15,
-        fontWeight: '600',
-        color: theme.colors.text,
+    submit: {
+        width: '100%',
+        marginTop: 8,
     },
 });
+
+const createStyles = createBikeFormStyles;
 
 export default CreateBikeScreen;

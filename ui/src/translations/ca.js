@@ -52,6 +52,11 @@ export default {
     enter_manual_id: 'O introdueix la ID manualment:',
     bike_id_placeholder: 'ID de la Bicicleta (ex. 123)',
     go: 'Vés-hi',
+    not_found_number_title: 'La Nº {id} encara no és a RottenBikes.',
+    not_found_qr_title: 'Aquest codi QR encara no està associat a cap bici.',
+    not_found_hint: 'Afegeix-la perquè es pugui valorar.',
+    add_this_bike: 'Afegeix aquesta bici',
+    qr_not_a_bike: 'Aquest codi QR no és el d’una bici.',
     scanner_paused: 'Escàner en pausa',
 
     // Create Bike
@@ -94,6 +99,7 @@ export default {
 
 
     // Settings
+    logged_in_as: 'Has iniciat sessió com a {username}',
     appearance: 'Aparença',
     dark_mode: 'Mode Fosc',
     account: 'Compte',
@@ -102,6 +108,7 @@ export default {
     bike_title: 'Bicicleta #{numerical_id}',
     hash_id_label: 'ID Hash: {hash_id}',
     type_label: 'Tipus: {type}',
+    bike_type: 'Tipus',
     electric: 'Elèctrica',
     mechanical: 'Mecànica',
     average_ratings: 'Mitjana de Valoracions',
@@ -284,6 +291,10 @@ export default {
     edit_review: "Editar ressenya",
     no_more_bikes: "No hi ha més bicicletes",
     resend_link: "Enviar un altre correu",
+    bike_not_found_title: 'Aquesta bici encara no és a RottenBikes.',
+    bike_not_found_hint: "Escaneja'n el codi QR o escriu-ne el número a Inici per afegir-la.",
+    bike_load_failed_title: "No s'ha pogut carregar aquesta bici.",
+    bike_load_failed_hint: 'Comprova la connexió i torna-ho a provar.',
     retry: "Tornar a provar",
     review_by: "Ressenya per",
     stars: "estrelles",

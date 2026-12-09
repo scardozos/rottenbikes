@@ -1,9 +1,9 @@
 import React, { useState, useContext } from 'react';
-import { View, Text, StyleSheet, Modal, Platform, Switch, TouchableOpacity, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Modal, Switch, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from '../components/Button';
 import Input from '../components/Input';
-import Icon from '../components/Icon';
+import AuthLayout, { createAuthStyles } from '../components/AuthLayout';
 import { AuthContext, emailsOnlyCode } from '../context/AuthContext';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
@@ -73,127 +73,103 @@ const RegisterScreen = ({ navigation }) => {
     };
 
     const styles = React.useMemo(() => createStyles(theme), [theme]);
+    const openPrivacy = () => navigation.navigate('Privacy');
 
     return (
-        <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
-            <KeyboardAvoidingView
-                style={styles.keyboardView}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            >
-                <ScrollView
-                    contentContainerStyle={styles.scrollContainer}
-                    keyboardShouldPersistTaps="handled"
-                >
-                    {/* Brand Header */}
-                    <View style={styles.brandContainer}>
-                        <View style={styles.logoCircle}>
-                            <Icon name="bicycle" size={38} color={theme.colors.primary} />
-                        </View>
-                        <Text style={styles.brandName}>RottenBikes</Text>
-                        <Text style={styles.subtitle}>{t('register')}</Text>
+        <>
+            {step === 1 ? (
+                <AuthLayout title={t('register')}>
+                    <Input
+                        label={t('username')}
+                        placeholder={t('username')}
+                        value={username}
+                        onChangeText={(text) => {
+                            setUsername(text);
+                            if (usernameError) setUsernameError('');
+                        }}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        error={usernameError}
+                    />
+
+                    <Input
+                        label={t('email')}
+                        placeholder={t('email')}
+                        value={email}
+                        onChangeText={(text) => {
+                            setEmail(text);
+                            if (emailError) setEmailError('');
+                        }}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        keyboardType="email-address"
+                        error={emailError}
+                    />
+
+                    <View style={styles.termsRow}>
+                        <Switch
+                            trackColor={{ false: theme.colors.fieldBorder, true: theme.colors.primary }}
+                            thumbColor={theme.colors.buttonText}
+                            activeThumbColor={theme.colors.buttonText}
+                            ios_backgroundColor={theme.colors.fieldBorder}
+                            onValueChange={setAcceptedTerms}
+                            value={acceptedTerms}
+                            accessibilityLabel={`${t('i_agree_to')} ${t('privacy_and_terms_title')}`}
+                        />
+                        <Text style={styles.termsText}>
+                            {t('i_agree_to')}{' '}
+                            <Text
+                                style={styles.termsLink}
+                                onPress={openPrivacy}
+                                accessibilityRole="link"
+                            >
+                                {t('privacy_and_terms_title')}
+                            </Text>
+                        </Text>
                     </View>
 
-                    {step === 1 ? (
-                        <View style={styles.formCard}>
-                            <Input
-                                label={t('username')}
-                                placeholder={t('username')}
-                                value={username}
-                                onChangeText={(text) => {
-                                    setUsername(text);
-                                    if (usernameError) setUsernameError('');
-                                }}
-                                autoCapitalize="none"
-                                error={usernameError}
-                                leftIcon={<Icon name="person-outline" size={20} color={theme.colors.subtext} />}
-                            />
+                    <Button
+                        title={t('register')}
+                        onPress={handleRegister}
+                        disabled={!acceptedTerms || loading}
+                        loading={loading}
+                        variant="primary"
+                        size="lg"
+                        style={styles.primaryButton}
+                    />
 
-                            <Input
-                                label={t('email')}
-                                placeholder={t('email')}
-                                value={email}
-                                onChangeText={(text) => {
-                                    setEmail(text);
-                                    if (emailError) setEmailError('');
-                                }}
-                                autoCapitalize="none"
-                                keyboardType="email-address"
-                                error={emailError}
-                                leftIcon={<Icon name="mail-outline" size={20} color={theme.colors.subtext} />}
-                            />
+                    <View style={styles.switchRow}>
+                        <Text style={styles.switchPrompt}>{t('has_account_prompt')}</Text>
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('Login')}
+                            accessibilityRole="link"
+                            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                        >
+                            <Text style={styles.switchLink}>{t('login')}</Text>
+                        </TouchableOpacity>
+                    </View>
+                </AuthLayout>
+            ) : (
+                <AuthLayout
+                    smallTitle
+                    title={t('registration_successful')}
+                    lead={emailsOnlyCode
+                        ? t('code_sent', { email })
+                        : `${t('magic_link_sent', { email })} ${t('check_email')}`}
+                >
+                    <LoginCodeForm
+                        key={pollToken}
+                        onSubmit={(code) => verifyLoginCode(pollToken, code)}
+                    />
+                    <Button
+                        title={t('back')}
+                        onPress={() => setStep(1)}
+                        variant="ghost"
+                        size="md"
+                    />
+                </AuthLayout>
+            )}
 
-                            <View style={styles.checkboxContainer}>
-                                <Switch
-                                    trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-                                    thumbColor={theme.colors.buttonText}
-                                    ios_backgroundColor={theme.colors.border}
-                                    onValueChange={setAcceptedTerms}
-                                    value={acceptedTerms}
-                                />
-                                <View style={styles.checkboxTextContainer}>
-                                    <Text style={styles.checkboxLabel}>{t('i_agree_to')}{' '}</Text>
-                                    <TouchableOpacity onPress={() => navigation.navigate('Privacy')} activeOpacity={0.7}>
-                                        <Text style={styles.linkText}>{t('privacy_and_terms_title')}</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-
-                            <View style={styles.actionSection}>
-                                <Button
-                                    title={t('register')}
-                                    onPress={handleRegister}
-                                    disabled={!acceptedTerms || loading}
-                                    loading={loading}
-                                    variant="primary"
-                                    size="lg"
-                                    style={styles.fullWidthBtn}
-                                />
-                            </View>
-
-                            <View style={styles.switchAuthRow}>
-                                <Text style={styles.switchAuthPrompt}>{t('has_account_prompt')}</Text>
-                                <Button
-                                    title={t('login')}
-                                    onPress={() => navigation.navigate('Login')}
-                                    variant="ghost"
-                                    size="sm"
-                                    style={styles.switchAuthBtn}
-                                />
-                            </View>
-                        </View>
-                    ) : (
-                        <View style={styles.waitingCard}>
-                            <View style={styles.mailIconCircle}>
-                                <Icon name="mail-unread-outline" size={44} color={theme.colors.primary} />
-                            </View>
-
-                            <Text style={styles.waitingTitle}>
-                                {t('registration_successful')}!
-                            </Text>
-                            <Text style={styles.waitingDescription}>
-                                {emailsOnlyCode
-                                    ? t('code_sent', { email })
-                                    : `${t('magic_link_sent', { email })}\n\n${t('check_email')}`}
-                            </Text>
-
-                            <LoginCodeForm
-                                key={pollToken}
-                                onSubmit={(code) => verifyLoginCode(pollToken, code)}
-                            />
-
-                            <Button
-                                title={t('back')}
-                                onPress={() => setStep(1)}
-                                variant="ghost"
-                                size="md"
-                                style={styles.backBtn}
-                            />
-                        </View>
-                    )}
-                </ScrollView>
-            </KeyboardAvoidingView>
-
-            {/* HCaptcha Modal with SafeAreaView */}
             <Modal visible={showCaptcha} animationType="slide">
                 <SafeAreaView style={styles.captchaSafeArea} edges={['top', 'bottom']}>
                     <View style={styles.captchaContainer}>
@@ -214,169 +190,44 @@ const RegisterScreen = ({ navigation }) => {
                                 }}
                             />
                         </View>
-                        <View style={styles.captchaAction}>
-                            <Button
-                                title={t('cancel')}
-                                onPress={() => setShowCaptcha(false)}
-                                variant="danger"
-                                size="md"
-                                style={styles.fullWidthBtn}
-                            />
-                        </View>
+                        <Button
+                            title={t('cancel')}
+                            onPress={() => setShowCaptcha(false)}
+                            variant="outline"
+                            size="md"
+                            style={styles.captchaCancel}
+                        />
                     </View>
                 </SafeAreaView>
             </Modal>
-        </SafeAreaView>
+        </>
     );
 };
 
-const createStyles = (theme) => StyleSheet.create({
-    safeArea: {
-        flex: 1,
-        backgroundColor: theme.colors.background,
-    },
-    keyboardView: {
-        flex: 1,
-    },
-    scrollContainer: {
-        flexGrow: 1,
-        justifyContent: 'center',
-        paddingHorizontal: theme?.metrics?.spacing?.xl || 24,
-        paddingVertical: theme?.metrics?.spacing?.xxl || 32,
-    },
-    brandContainer: {
-        alignItems: 'center',
-        marginBottom: theme?.metrics?.spacing?.xl || 28,
-    },
-    logoCircle: {
-        width: 72,
-        height: 72,
-        borderRadius: 36,
-        backgroundColor: theme.colors.primary + '18',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 14,
-        borderWidth: 1,
-        borderColor: theme.colors.primary + '30',
-    },
-    brandName: {
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: theme.colors.text,
-        letterSpacing: -0.5,
-    },
-    subtitle: {
-        fontSize: 16,
-        color: theme.colors.subtext,
-        marginTop: 4,
-    },
-    formCard: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.xl || 24,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.md || {}),
-    },
-    checkboxContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginVertical: theme?.metrics?.spacing?.sm || 8,
-    },
-    checkboxTextContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        marginLeft: 10,
-        flex: 1,
-    },
-    checkboxLabel: {
-        fontSize: 14,
-        color: theme.colors.text,
-    },
-    linkText: {
-        fontSize: 14,
-        color: theme.colors.primary,
-        fontWeight: '600',
-        textDecorationLine: 'underline',
-    },
-    actionSection: {
-        marginTop: theme?.metrics?.spacing?.md || 16,
-    },
-    fullWidthBtn: {
-        width: '100%',
-    },
-    switchAuthRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 20,
-        gap: 8,
-    },
-    switchAuthPrompt: {
-        fontSize: 14,
-        color: theme.colors.subtext,
-    },
-    switchAuthBtn: {
-        paddingVertical: 4,
-        paddingHorizontal: 12,
-    },
-    waitingCard: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.xl || 24,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.md || {}),
-    },
-    mailIconCircle: {
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        backgroundColor: theme.colors.primary + '18',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 16,
-    },
-    waitingTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: theme.colors.text,
-        textAlign: 'center',
-        marginBottom: 8,
-    },
-    waitingDescription: {
-        fontSize: 15,
-        color: theme.colors.subtext,
-        textAlign: 'center',
-        lineHeight: 22,
-        marginBottom: 20,
-    },
-    backBtn: {
-        width: '100%',
-    },
-    captchaSafeArea: {
-        flex: 1,
-        backgroundColor: theme.colors.background,
-    },
-    captchaContainer: {
-        flex: 1,
-        padding: theme?.metrics?.spacing?.lg || 16,
-    },
-    captchaTitle: {
-        textAlign: 'center',
-        fontSize: 18,
-        fontWeight: 'bold',
-        marginVertical: 16,
-        color: theme.colors.text,
-    },
-    captchaWrapper: {
-        flex: 1,
-    },
-    captchaAction: {
-        paddingTop: 16,
-    },
-});
+const createStyles = (theme) => {
+    const auth = createAuthStyles(theme);
+    return {
+        ...auth,
+        ...StyleSheet.create({
+            termsRow: {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                marginTop: 4,
+                marginBottom: 20,
+            },
+            termsText: {
+                ...theme.typography.caption,
+                flex: 1,
+                color: theme.colors.text,
+            },
+            termsLink: {
+                ...theme.typography.captionBold,
+                color: theme.colors.primary,
+                textDecorationLine: 'underline',
+            },
+        }),
+    };
+};
 
 export default RegisterScreen;

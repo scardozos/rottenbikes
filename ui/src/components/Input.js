@@ -1,6 +1,20 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState, useCallback } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+
+// Focus ring for text fields. Browsers draw their own outline on top of our
+// border; that outline is turned off for inputs (utils/webStyles) and fields
+// show this instead: a cobalt border thickened by a spread shadow, so the
+// layout doesn't move. Pass the field's own onFocus/onBlur to keep them working.
+export const useFocusRing = (theme, { onFocus, onBlur } = {}) => {
+    const [focused, setFocused] = useState(false);
+    const handleFocus = useCallback((e) => { setFocused(true); onFocus?.(e); }, [onFocus]);
+    const handleBlur = useCallback((e) => { setFocused(false); onBlur?.(e); }, [onBlur]);
+    const ringStyle = focused
+        ? { borderColor: theme.colors.primary, boxShadow: `0 0 0 1px ${theme.colors.primary}` }
+        : null;
+    return { focused, ringStyle, onFocus: handleFocus, onBlur: handleBlur };
+};
 
 const Input = forwardRef(({
     label,
@@ -12,9 +26,12 @@ const Input = forwardRef(({
     labelStyle,
     errorStyle,
     style,
+    onFocus,
+    onBlur,
     ...props
 }, ref) => {
     const { theme } = useTheme();
+    const ring = useFocusRing(theme, { onFocus, onBlur });
 
     return (
         <View style={[styles.container, containerStyle]}>
@@ -36,6 +53,7 @@ const Input = forwardRef(({
                     borderRadius: theme.metrics.radii.md,
                 },
                 style,
+                ring.ringStyle,
             ]}>
                 {leftIcon && <View style={styles.leftIcon}>{leftIcon}</View>}
                 <TextInput
@@ -48,6 +66,8 @@ const Input = forwardRef(({
                         inputStyle,
                     ]}
                     {...props}
+                    onFocus={ring.onFocus}
+                    onBlur={ring.onBlur}
                 />
                 {rightIcon && <View style={styles.rightIcon}>{rightIcon}</View>}
             </View>

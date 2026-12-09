@@ -3,6 +3,7 @@ import { Alert, Platform } from 'react-native';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContext';
+import { useHeaderTitleInset } from '../utils/viewport';
 import { LanguageContext } from '../context/LanguageContext';
 import { ReviewForm } from '../components/ReviewForm';
 
@@ -10,6 +11,8 @@ const UpdateReviewScreen = ({ route, navigation }) => {
     const { reviewId } = route.params;
     const { showToast } = useToast();
     const { theme } = useContext(ThemeContext);
+    // Line the header title up with the 640px form column on wide screens.
+    useHeaderTitleInset(navigation, 640);
     const { t } = useContext(LanguageContext);
 
     // Subcategories

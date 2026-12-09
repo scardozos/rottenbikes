@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TextInput, StyleSheet, Switch, ScrollView, Modal, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Switch, ScrollView, Modal, ActivityIndicator, TouchableOpacity } from 'react-native';
 import Button from '../components/Button';
+import Input from '../components/Input';
+import Icon from '../components/Icon';
+import BikeTypeToggle from '../components/BikeTypeToggle';
+import { createBikeFormStyles } from './CreateBikeScreen';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContext';
+import { useHeaderTitleInset } from '../utils/viewport';
 import { LanguageContext } from '../context/LanguageContext';
 import { useSession } from '../context/SessionContext';
 import { Scanner } from '../components/Scanner';
@@ -14,6 +19,8 @@ const UpdateBikeScreen = ({ route, navigation }) => {
     const { bikeId } = route.params || {};
     const { showToast } = useToast();
     const { theme } = useContext(ThemeContext);
+    // Line the header title up with the 640px form column on wide screens.
+    useHeaderTitleInset(navigation, 640);
     const { t } = useContext(LanguageContext);
     const { validatedBikeId } = useSession();
 
@@ -94,55 +101,59 @@ const UpdateBikeScreen = ({ route, navigation }) => {
 
     if (!bike) return null;
 
-    if (!bike) return null;
-
     return (
         <View style={styles.container}>
+            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+                <View style={styles.column}>
+                    <Text style={styles.title} accessibilityRole="header">
+                        {t('bike_number', { numerical_id: bike.numerical_id })}
+                    </Text>
 
-            <ScrollView contentContainerStyle={styles.scrollContent}>
-                <Text style={styles.title}>{t('update_bike_title')}</Text>
+                    <Input
+                        label={t('hash_id_input_label')}
+                        placeholder={t('hash_id_placeholder')}
+                        value={hashId || ''}
+                        onChangeText={setHashId}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        rightIcon={
+                            <TouchableOpacity
+                                onPress={() => setShowScanner(true)}
+                                style={styles.scanButton}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('scan')}
+                            >
+                                <Icon name="qr-code-outline" size={20} color={theme.colors.primary} />
+                                <Text style={styles.scanText}>{t('scan')}</Text>
+                            </TouchableOpacity>
+                        }
+                    />
 
-                <Text style={styles.label}>{t('numerical_id')}: {bike.numerical_id}</Text>
+                    <BikeTypeToggle isElectric={isElectric} onChange={setIsElectric} />
 
-                <View style={styles.labelRow}>
-                    <Text style={styles.label}>{t('hash_id_input_label')}</Text>
-                    <Button title={t('scan')} onPress={() => setShowScanner(true)} variant="primary" size="sm" />
-                </View>
+                    <View style={styles.confirmRow}>
+                        <Switch
+                            value={confirmed}
+                            onValueChange={setConfirmed}
+                            trackColor={{ false: theme.colors.fieldBorder, true: theme.colors.primary }}
+                            thumbColor={theme.colors.buttonText}
+                            activeThumbColor={theme.colors.buttonText}
+                            ios_backgroundColor={theme.colors.fieldBorder}
+                            accessibilityLabel={t('update_confirm_checkbox')}
+                        />
+                        <Text style={styles.confirmText}>{t('update_confirm_checkbox')}</Text>
+                    </View>
 
-                <TextInput
-                    placeholder={t('hash_id_placeholder')}
-                    placeholderTextColor={theme.colors.placeholder}
-                    style={styles.input}
-                    value={hashId || ''}
-                    onChangeText={setHashId}
-                />
-
-                <View style={styles.switchContainer}>
-                    <Text style={styles.text}>{t('electric_bike')}</Text>
-                    <Switch
-                        value={isElectric}
-                        onValueChange={setIsElectric}
-                        trackColor={{ false: "#767577", true: theme.colors.primary }}
-                        thumbColor={isElectric ? "#f4f3f4" : "#f4f3f4"}
+                    <Button
+                        title={t('update_bike_btn')}
+                        onPress={handleSubmit}
+                        disabled={submitting || !confirmed}
+                        loading={submitting}
+                        variant="primary"
+                        size="lg"
+                        style={styles.submit}
                     />
                 </View>
-
-                <View style={styles.checkboxContainer}>
-                    <Switch
-                        value={confirmed}
-                        onValueChange={setConfirmed}
-                        trackColor={{ false: "#767577", true: theme.colors.primary }}
-                    />
-                    <Text style={[styles.text, styles.checkboxLabel]}>{t('update_confirm_checkbox')}</Text>
-                </View>
-
-                <Button
-                    title={t('update_bike_btn')}
-                    onPress={handleSubmit}
-                    disabled={submitting || !confirmed}
-                    loading={submitting}
-                    variant="primary"
-                />
             </ScrollView>
 
             <Modal visible={showScanner} animationType="slide">
@@ -156,53 +167,45 @@ const UpdateBikeScreen = ({ route, navigation }) => {
                     t={t}
                 />
             </Modal>
-
-
         </View>
     );
 };
 
-const createStyles = (theme) => StyleSheet.create({
-    container: { flex: 1, backgroundColor: theme.colors.background },
-    center: { justifyContent: 'center', alignItems: 'center' },
-    scrollContent: { padding: 20 },
-    title: { fontSize: 24, marginBottom: 20, color: theme.colors.text },
-    label: { fontSize: 16, marginBottom: 5, color: theme.colors.text, fontWeight: 'bold' },
-    labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 },
-    input: {
-        height: 40,
-        borderColor: theme.colors.border,
-        borderWidth: 1,
-        marginBottom: 12,
-        paddingHorizontal: 8,
-        borderRadius: 4,
-        color: theme.colors.text,
-        backgroundColor: theme.colors.inputBackground,
-        fontSize: 16
-    },
-    switchContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 20,
-        justifyContent: 'space-between'
-    },
-    checkboxContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 20,
-        padding: 10,
-        backgroundColor: theme.colors.inputBackground,
-        borderRadius: 8
-    },
-    checkboxLabel: {
-        marginLeft: 10,
-        flex: 1,
-        fontSize: 14
-    },
-    text: {
-        color: theme.colors.text
-    }
-});
+const createStyles = (theme) => {
+    const form = createBikeFormStyles(theme);
+    return {
+        ...form,
+        ...StyleSheet.create({
+            center: {
+                justifyContent: 'center',
+                alignItems: 'center',
+            },
+            scanButton: {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 44,
+                paddingLeft: 8,
+            },
+            scanText: {
+                ...theme.typography.captionBold,
+                color: theme.colors.primary,
+            },
+            confirmRow: {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                marginTop: 4,
+                marginBottom: 20,
+            },
+            confirmText: {
+                ...theme.typography.caption,
+                flex: 1,
+                color: theme.colors.text,
+            },
+        }),
+    };
+};
 
 export default UpdateBikeScreen;
 

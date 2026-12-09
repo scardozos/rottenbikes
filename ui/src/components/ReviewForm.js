@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Button from './Button';
+import { useFocusRing } from './Input';
 import Icon from './Icon';
 import ConditionTile from './ConditionTile';
 import { getCondition } from '../utils/ratings';
@@ -85,6 +86,7 @@ export const ReviewForm = ({
     };
 
     const styles = React.useMemo(() => createStyles(theme), [theme]);
+    const commentRing = useFocusRing(theme);
     const overallCondition = overall !== null && overall !== undefined ? getCondition(overall) : null;
 
     return (
@@ -134,7 +136,9 @@ export const ReviewForm = ({
                     <TextInput
                         placeholder={t('write_review_placeholder')}
                         placeholderTextColor={theme.colors.placeholder}
-                        style={styles.textArea}
+                        style={[styles.textArea, commentRing.ringStyle]}
+                        onFocus={commentRing.onFocus}
+                        onBlur={commentRing.onBlur}
                         value={comment}
                         onChangeText={setComment}
                         multiline

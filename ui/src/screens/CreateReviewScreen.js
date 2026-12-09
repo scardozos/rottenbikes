@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContext';
+import { useHeaderTitleInset } from '../utils/viewport';
 import { LanguageContext } from '../context/LanguageContext';
 import { SessionContext } from '../context/SessionContext';
 import { ReviewForm } from '../components/ReviewForm';
@@ -10,6 +11,8 @@ const CreateReviewScreen = ({ route, navigation }) => {
     const { bikeId } = route.params;
     const { showToast } = useToast();
     const { theme } = useContext(ThemeContext);
+    // Line the header title up with the 640px form column on wide screens.
+    useHeaderTitleInset(navigation, 640);
     const { t } = useContext(LanguageContext);
     const { validatedBikeId } = useContext(SessionContext);
 

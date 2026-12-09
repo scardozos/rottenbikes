@@ -1,9 +1,10 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Button from '../components/Button';
 import Icon from '../components/Icon';
+import { BrandMark } from '../components/AuthLayout';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
 
@@ -25,19 +26,8 @@ const OnboardingScreen = ({ onFinish }) => {
 
     const styles = React.useMemo(() => createStyles(theme), [theme]);
 
-    // Top progress bar fill (step / TOTAL_STEPS)
-    const [progress] = useState(() => new Animated.Value(1 / TOTAL_STEPS));
     // Fade-in for each step's content
     const [stepFade] = useState(() => new Animated.Value(1));
-
-    useEffect(() => {
-        Animated.timing(progress, {
-            toValue: step / TOTAL_STEPS,
-            duration: 250,
-            easing: Easing.out(Easing.ease),
-            useNativeDriver: false, // width animations require the JS driver
-        }).start();
-    }, [step, progress]);
 
     useEffect(() => {
         if (step === 1) return; // no fade on the initial step
@@ -57,37 +47,36 @@ const OnboardingScreen = ({ onFinish }) => {
         }
     };
 
+    const handleBack = () => setStep((current) => Math.max(1, current - 1));
+
     return (
         <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
-            {/* Progress bar */}
-            <View style={styles.progressTrack}>
-                <Animated.View
-                    style={[
-                        styles.progressFill,
-                        {
-                            width: progress.interpolate({
-                                inputRange: [0, 1],
-                                outputRange: ['0%', '100%'],
-                            }),
-                        },
-                    ]}
-                />
+            {/* Top bar: brand mark, then Skip (the last step uses "Get Started" instead) */}
+            <View style={styles.topBar}>
+                <BrandMark size={18} />
+                {step < TOTAL_STEPS && (
+                    <TouchableOpacity
+                        onPress={onFinish}
+                        style={styles.skipButton}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('onboarding_skip')}
+                    >
+                        <Text style={styles.skipText}>{t('onboarding_skip')}</Text>
+                    </TouchableOpacity>
+                )}
             </View>
 
-            {/* Skip (the last step uses "Get Started" instead) */}
-            {step < TOTAL_STEPS && (
-                <TouchableOpacity
-                    onPress={onFinish}
-                    style={styles.skipButton}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('onboarding_skip')}
-                >
-                    <Text style={styles.skipText}>{t('onboarding_skip')}</Text>
-                </TouchableOpacity>
-            )}
+            {/* Progress: one tile per step, laid like the mosaic */}
+            <View
+                style={styles.progressRow}
+                accessibilityRole="progressbar"
+                accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step }}
+            >
+                {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+                    <View key={i} style={[styles.progressTile, i < step && styles.progressTileDone]} />
+                ))}
+            </View>
 
-            {/* Step content */}
             <ScrollView
                 style={styles.scrollView}
                 contentContainerStyle={styles.scrollContent}
@@ -96,71 +85,62 @@ const OnboardingScreen = ({ onFinish }) => {
                 <Animated.View style={[styles.stepContainer, { opacity: stepFade }]}>
                     {step === 1 && (
                         <>
-                            {/* Bike QR SVG */}
-                            <View style={styles.visualColumn}>
-                                <Image 
-                                    source={require('../../assets/bicing_bike_qr.svg')} 
-                                    style={{ width: 240, height: 320 }} 
-                                    contentFit="contain" 
+                            <View style={styles.visual}>
+                                <Image
+                                    source={require('../../assets/bicing_bike_qr.svg')}
+                                    style={styles.illustration}
+                                    contentFit="contain"
                                 />
                             </View>
-                            <Text style={styles.title}>{t('onboarding_title_1')}</Text>
+                            <Text style={styles.title} accessibilityRole="header">{t('onboarding_title_1')}</Text>
                             <Text style={styles.body}>{t('onboarding_body_1')}</Text>
                         </>
                     )}
 
                     {step === 2 && (
                         <>
-                            {/* Bike ID SVG */}
-                            <View style={styles.visualColumn}>
-                                <Image 
-                                    source={require('../../assets/bicing_bike_id.svg')} 
-                                    style={{ width: 240, height: 320 }} 
-                                    contentFit="contain" 
+                            <View style={styles.visual}>
+                                <Image
+                                    source={require('../../assets/bicing_bike_id.svg')}
+                                    style={styles.illustration}
+                                    contentFit="contain"
                                 />
                             </View>
-                            <Text style={styles.title}>{t('onboarding_title_id')}</Text>
+                            <Text style={styles.title} accessibilityRole="header">{t('onboarding_title_id')}</Text>
                             <Text style={styles.body}>{t('onboarding_body_id')}</Text>
-                            <View style={styles.proTipCard}>
-                                <Icon name="bulb-outline" size={20} color={theme.colors.warning} style={styles.proTipIcon} />
-                                <Text style={styles.proTipText}>{t('onboarding_pro_tip')}</Text>
+                            <View style={styles.tip}>
+                                <Icon name="bulb-outline" size={20} color={theme.colors.text} />
+                                <Text style={styles.tipText}>{t('onboarding_pro_tip')}</Text>
                             </View>
                         </>
                     )}
 
                     {step === 3 && (
                         <>
-                            {/* Lifecycle flow: scan -> add -> review */}
-                            <View style={styles.visualColumn}>
-                                <View style={styles.flowRow}>
-                                    <View style={[styles.flowChip, { backgroundColor: theme.colors.secondary + '22' }]}>
-                                        <Icon name="scan-outline" size={30} color={theme.colors.secondary} />
-                                    </View>
-                                    <Icon name="chevron-forward" size={18} color={theme.colors.subtext} />
-                                    <View style={[styles.flowChip, { backgroundColor: theme.colors.primary + '22' }]}>
-                                        <Icon name="add-circle-outline" size={30} color={theme.colors.primary} />
-                                    </View>
-                                    <Icon name="chevron-forward" size={18} color={theme.colors.subtext} />
-                                    <View style={[styles.flowChip, { backgroundColor: theme.colors.warning + '22' }]}>
-                                        <Icon name="star" size={30} color={theme.colors.warning} />
-                                    </View>
-                                </View>
+                            {/* Scan, add if new, then rate */}
+                            <View style={[styles.visual, styles.flowRow]}>
+                                {['scan-outline', 'add-circle-outline', 'star-outline'].map((icon, i) => (
+                                    <React.Fragment key={icon}>
+                                        {i > 0 && <Icon name="arrow-forward" size={18} color={theme.colors.subtext} />}
+                                        <View style={styles.flowTile}>
+                                            <Icon name={icon} size={30} color={theme.colors.text} />
+                                        </View>
+                                    </React.Fragment>
+                                ))}
                             </View>
-                            <Text style={styles.title}>{t('onboarding_title_2')}</Text>
+                            <Text style={styles.title} accessibilityRole="header">{t('onboarding_title_2')}</Text>
                             <Text style={styles.body}>{t('onboarding_body_2a')}</Text>
-                            <Text style={styles.bodyLast}>{t('onboarding_body_2b')}</Text>
+                            <Text style={[styles.body, styles.bodyNext]}>{t('onboarding_body_2b')}</Text>
                         </>
                     )}
 
                     {step === 4 && (
                         <>
-                            <Text style={styles.title}>{t('onboarding_title_3')}</Text>
+                            <Text style={styles.title} accessibilityRole="header">{t('onboarding_title_3')}</Text>
                             <View style={styles.criteriaList}>
                                 {RATING_CRITERIA.map((item) => (
                                     <View key={item.labelKey} style={styles.criteriaRow}>
-                                        <View style={styles.criteriaChip}>
-                                            <Icon name={item.icon} size={22} color={theme.colors.primary} />
-                                        </View>
+                                        <Icon name={item.icon} size={24} color={theme.colors.text} style={styles.criteriaIcon} />
                                         <View style={styles.criteriaTexts}>
                                             <Text style={styles.criteriaLabel}>{t(item.labelKey)}</Text>
                                             <Text style={styles.criteriaDesc}>{t(item.descKey)}</Text>
@@ -173,44 +153,73 @@ const OnboardingScreen = ({ onFinish }) => {
                 </Animated.View>
             </ScrollView>
 
-            {/* Bottom navigation */}
             <View style={styles.footer}>
-                <Button
-                    title={step < TOTAL_STEPS ? t('onboarding_next') : t('onboarding_get_started')}
-                    onPress={handleNext}
-                    variant="primary"
-                    size="lg"
-                    style={styles.footerButton}
-                />
+                <View style={styles.footerInner}>
+                    {step > 1 && (
+                        <Button
+                            title={t('back')}
+                            onPress={handleBack}
+                            variant="outline"
+                            size="lg"
+                            style={styles.backButton}
+                        />
+                    )}
+                    <Button
+                        title={step < TOTAL_STEPS ? t('onboarding_next') : t('onboarding_get_started')}
+                        onPress={handleNext}
+                        variant="primary"
+                        size="lg"
+                        style={styles.nextButton}
+                    />
+                </View>
             </View>
         </SafeAreaView>
     );
 };
+
+const CONTENT_MAX = 480;
 
 const createStyles = (theme) => StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: theme.colors.background,
     },
-    progressTrack: {
-        height: 4,
-        backgroundColor: theme.colors.border,
-    },
-    progressFill: {
-        height: 4,
-        backgroundColor: theme.colors.primary,
+    topBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
+        maxWidth: CONTENT_MAX,
+        alignSelf: 'center',
+        paddingLeft: 24,
+        paddingRight: 8,
+        minHeight: 56,
     },
     skipButton: {
-        alignSelf: 'flex-end',
-        marginTop: 8,
-        marginRight: 8,
-        paddingHorizontal: theme?.metrics?.spacing?.lg || 16,
-        paddingVertical: theme?.metrics?.spacing?.sm || 8,
+        minHeight: 44,
+        paddingHorizontal: 16,
+        justifyContent: 'center',
     },
     skipText: {
+        ...theme.typography.bodyBold,
         color: theme.colors.subtext,
-        fontSize: 15,
-        fontWeight: '600',
+    },
+    progressRow: {
+        flexDirection: 'row',
+        gap: 3,
+        width: '100%',
+        maxWidth: CONTENT_MAX,
+        alignSelf: 'center',
+        paddingHorizontal: 24,
+    },
+    progressTile: {
+        flex: 1,
+        height: 6,
+        borderRadius: 1,
+        backgroundColor: theme.colors.border,
+    },
+    progressTileDone: {
+        backgroundColor: theme.colors.primary,
     },
     scrollView: {
         flex: 1,
@@ -221,136 +230,109 @@ const createStyles = (theme) => StyleSheet.create({
     stepContainer: {
         flex: 1,
         justifyContent: 'center',
-        alignItems: 'center',
         alignSelf: 'center',
         width: '100%',
-        maxWidth: 500,
-        paddingHorizontal: theme?.metrics?.spacing?.xl || 24,
-        paddingVertical: theme?.metrics?.spacing?.xl || 24,
+        maxWidth: CONTENT_MAX,
+        paddingHorizontal: 24,
+        paddingVertical: 24,
     },
-    visualColumn: {
+    visual: {
         alignItems: 'center',
-        gap: 12,
         marginBottom: 24,
     },
-    bikeCircle: {
-        width: 120,
-        height: 120,
-        borderRadius: 60,
-        backgroundColor: theme.colors.primary + '18',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    idTag: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.sm || 8,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        paddingHorizontal: 14,
-        paddingVertical: 6,
-    },
-    idTagText: {
-        color: theme.colors.text,
-        fontSize: 18,
-        fontWeight: '700',
-        letterSpacing: 1,
+    illustration: {
+        width: 240,
+        height: 300,
     },
     flowRow: {
         flexDirection: 'row',
-        alignItems: 'center',
+        justifyContent: 'center',
         gap: 10,
     },
-    flowChip: {
+    flowTile: {
         width: 64,
         height: 64,
-        borderRadius: 32,
+        borderRadius: theme.metrics.radii.md,
+        borderWidth: 2,
+        borderColor: theme.colors.rule,
+        backgroundColor: theme.colors.card,
         alignItems: 'center',
         justifyContent: 'center',
     },
     title: {
-        fontSize: 24,
-        fontWeight: 'bold',
+        ...theme.typography.h1,
         color: theme.colors.text,
-        textAlign: 'center',
         marginBottom: 12,
     },
     body: {
-        fontSize: 16,
-        lineHeight: 24,
+        ...theme.typography.body,
         color: theme.colors.subtext,
-        textAlign: 'center',
-        marginBottom: 12,
     },
-    bodyLast: {
-        fontSize: 16,
-        lineHeight: 24,
-        color: theme.colors.subtext,
-        textAlign: 'center',
+    bodyNext: {
+        marginTop: 12,
     },
-    proTipCard: {
+    tip: {
         flexDirection: 'row',
         alignItems: 'flex-start',
         gap: 10,
+        marginTop: 20,
+        padding: 14,
+        borderWidth: 1.5,
+        borderColor: theme.colors.fieldBorder,
+        borderRadius: theme.metrics.radii.md,
         backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        padding: theme?.metrics?.spacing?.lg || 16,
-        marginTop: 4,
-        ...(theme?.shadows?.sm || {}),
     },
-    proTipIcon: {
-        marginTop: 2,
-    },
-    proTipText: {
+    tipText: {
+        ...theme.typography.caption,
         flex: 1,
-        fontSize: 14,
-        lineHeight: 21,
-        color: theme.colors.subtext,
+        color: theme.colors.text,
     },
     criteriaList: {
-        alignSelf: 'center',
-        width: '100%',
-        maxWidth: 400,
-        marginTop: 20,
-        gap: 18,
+        marginTop: 8,
+        borderTopWidth: 2,
+        borderTopColor: theme.colors.rule,
     },
     criteriaRow: {
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
+        alignItems: 'flex-start',
+        gap: 14,
+        paddingVertical: 14,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.border,
     },
-    criteriaChip: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: theme.colors.primary + '18',
-        alignItems: 'center',
-        justifyContent: 'center',
+    criteriaIcon: {
+        marginTop: 1,
     },
     criteriaTexts: {
         flex: 1,
     },
     criteriaLabel: {
-        fontSize: 16,
-        fontWeight: '600',
+        ...theme.typography.bodyBold,
         color: theme.colors.text,
-        marginBottom: 2,
     },
     criteriaDesc: {
-        fontSize: 14,
-        lineHeight: 20,
+        ...theme.typography.caption,
         color: theme.colors.subtext,
+        marginTop: 2,
     },
     footer: {
-        padding: theme?.metrics?.spacing?.lg || 16,
-        borderTopWidth: 1,
-        borderTopColor: theme.colors.border,
-        alignItems: 'center',
+        paddingHorizontal: 24,
+        paddingVertical: 16,
+        borderTopWidth: 2,
+        borderTopColor: theme.colors.rule,
     },
-    footerButton: {
+    footerInner: {
+        flexDirection: 'row',
+        gap: 10,
         width: '100%',
-        maxWidth: 500,
+        maxWidth: CONTENT_MAX - 48,
+        alignSelf: 'center',
+    },
+    backButton: {
+        flex: 1,
+    },
+    nextButton: {
+        flex: 2,
     },
 });
 

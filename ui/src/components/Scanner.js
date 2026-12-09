@@ -15,6 +15,9 @@ if (Platform.OS === 'web') {
     }
 }
 
+// How long a read pauses the scanner before it reads again.
+const RESCAN_DELAY_MS = 2000;
+
 export const Scanner = ({ onScan, onClose, theme, t }) => {
     if (Platform.OS === 'web') {
         return <WebScannerWrapper onScan={onScan} onClose={onClose} theme={theme} t={t} />;
@@ -30,7 +33,7 @@ const WebScannerWrapper = ({ onScan, onClose, theme, t }) => {
     if (!isSecure) {
         return (
             <View style={styles.center}>
-                <Text style={{ color: theme.colors.error, marginBottom: 12 }}>{t('camera_secure_context_error')}</Text>
+                <Text style={styles.errorText}>{t('camera_secure_context_error')}</Text>
                 {onClose && <Button title={t('cancel')} onPress={onClose} variant="ghost" />}
             </View>
         );
@@ -39,7 +42,7 @@ const WebScannerWrapper = ({ onScan, onClose, theme, t }) => {
     if (!WebScanner) {
         return (
             <View style={styles.center}>
-                <Text style={{ color: theme.colors.error, marginBottom: 12 }}>{t('scanner_not_loaded_error')}</Text>
+                <Text style={styles.errorText}>{t('scanner_not_loaded_error')}</Text>
                 {onClose && <Button title={t('cancel')} onPress={onClose} variant="ghost" />}
             </View>
         );
@@ -53,6 +56,9 @@ const WebScannerWrapper = ({ onScan, onClose, theme, t }) => {
                         if (result && result.length > 0 && !isScanning.current) {
                             isScanning.current = true;
                             onScan(result[0].rawValue);
+                            // Read again shortly: the screen decides whether to act (it
+                            // ignores reads while it is busy with the last one).
+                            setTimeout(() => { isScanning.current = false; }, RESCAN_DELAY_MS);
                         }
                     }}
                     components={{ audio: false, finder: false }}
@@ -90,7 +96,7 @@ const NativeScannerWrapper = ({ onScan, onClose, theme, t }) => {
     if (!permission.granted) {
         return (
             <View style={styles.center}>
-                <Text style={{ color: theme.colors.text, marginBottom: 16, textAlign: 'center', paddingHorizontal: 20 }}>
+                <Text style={styles.permissionText}>
                     {t('camera_permission')}
                 </Text>
                 <Button
@@ -124,6 +130,8 @@ const NativeScannerWrapper = ({ onScan, onClose, theme, t }) => {
                         console.log('[CameraView] barcode scanned:', data);
                         setScanned(true);
                         onScan(data);
+                        // Read again shortly (e.g. after a code the server rejected).
+                        setTimeout(() => setScanned(false), RESCAN_DELAY_MS);
                     }}
                     barcodeScannerSettings={{
                         barcodeTypes: ["qr", "aztec", "ean13", "code128", "pdf417", "upc_e", "datamatrix"],
@@ -140,7 +148,10 @@ const NativeScannerWrapper = ({ onScan, onClose, theme, t }) => {
 };
 
 const styles = StyleSheet.create({
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+    // The camera area is black in light and dark themes alike, so text here is light.
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: '#000000' },
+    permissionText: { color: '#FFFFFF', fontSize: 16, lineHeight: 22, marginBottom: 16, textAlign: 'center', paddingHorizontal: 20 },
+    errorText: { color: '#FF8FA3', fontSize: 16, lineHeight: 22, marginBottom: 12, textAlign: 'center' },
     fullScreen: { flex: 1, width: '100%', height: '100%', position: 'relative', overflow: 'hidden' },
     camera: { flex: 1, width: '100%', height: '100%' },
     webScannerContainer: { width: '100%', height: '100%', maxWidth: 500, maxHeight: 500, alignSelf: 'center' },

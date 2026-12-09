@@ -1,6 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Platform, ActivityIndicator } from 'react-native';
 import api from '../services/api';
+import { useFocusRing } from './Input';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
@@ -13,6 +14,7 @@ import Badge from './Badge';
 // the current user has the admin role (managed via cmd/adminctl).
 const AdminModerationPanel = () => {
     const { theme } = useContext(ThemeContext);
+    const searchRing = useFocusRing(theme);
     const { t } = useContext(LanguageContext);
     const { showToast } = useToast();
     const [query, setQuery] = useState('');
@@ -78,9 +80,11 @@ const AdminModerationPanel = () => {
         <View style={styles.panel}>
             <View style={styles.searchRow}>
                 <TextInput
-                    style={styles.searchInput}
+                    style={[styles.searchInput, searchRing.ringStyle]}
+                    onFocus={searchRing.onFocus}
+                    onBlur={searchRing.onBlur}
                     placeholder={t('admin_search_placeholder')}
-                    placeholderTextColor={theme.colors.subtext}
+                    placeholderTextColor={theme.colors.placeholder}
                     value={query}
                     onChangeText={setQuery}
                     autoCapitalize="none"
@@ -155,17 +159,20 @@ const createStyles = (theme) => StyleSheet.create({
         gap: 8,
     },
     searchInput: {
+        ...theme.typography.body,
         flex: 1,
+        minHeight: 48,
         backgroundColor: theme.colors.inputBackground,
         color: theme.colors.text,
-        padding: 12,
-        borderRadius: theme?.metrics?.radii?.md || 12,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
+        paddingHorizontal: 12,
+        borderRadius: theme.metrics.radii.md,
+        borderWidth: 1.5,
+        borderColor: theme.colors.fieldBorder,
     },
     searchButton: {
         backgroundColor: theme.colors.primary,
-        borderRadius: theme?.metrics?.radii?.md || 12,
+        borderRadius: theme.metrics.radii.md,
+        minWidth: 48,
         paddingHorizontal: 16,
         justifyContent: 'center',
         alignItems: 'center',
