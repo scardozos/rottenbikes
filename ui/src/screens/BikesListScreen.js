@@ -1,6 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useEffect, useState, useContext, useCallback, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, useWindowDimensions } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import { useViewport } from '../utils/viewport';
 import api from '../services/api';
 import { ThemeContext } from '../context/ThemeContext';
 import { LanguageContext } from '../context/LanguageContext';
@@ -52,7 +53,7 @@ const BikesListScreen = ({ navigation, route }) => {
         setLoading(true);
         navigation.setParams({ view: next });
     }, [navigation, view]);
-    const { width: windowWidth } = useWindowDimensions();
+    const { width: windowWidth } = useViewport();
     const wide = windowWidth >= WIDE_MIN;
     const contentMax = wide ? WIDE_CONTENT : 640;
     // Line the header title up with the list's left edge.

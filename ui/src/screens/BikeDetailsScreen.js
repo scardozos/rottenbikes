@@ -14,6 +14,7 @@ import { useToast } from '../context/ToastContext';
 
 import ReviewItem from '../components/ReviewItem';
 import HealthTrendBadge from '../components/HealthTrendBadge';
+import { getViewport } from '../utils/viewport';
 import ConditionTile from '../components/ConditionTile';
 import storage from '../utils/storage';
 import { getCondition, sortWorstFirst } from '../utils/ratings';
@@ -556,7 +557,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
 
 // Content is capped at 640px on wide screens; the cobalt band still bleeds edge to edge.
 const CONTENT_MAX = 640;
-const getBleed = () => Math.max(16, (Dimensions.get('window').width - CONTENT_MAX) / 2 + 16);
+const getBleed = () => Math.max(16, (getViewport().width - CONTENT_MAX) / 2 + 16);
 
 const createStyles = (theme) => StyleSheet.create({
     container: {

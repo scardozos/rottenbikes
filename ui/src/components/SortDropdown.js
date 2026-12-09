@@ -32,6 +32,7 @@ const SortDropdown = ({ selectedSort, onSortChange }) => {
                         activeOpacity={0.7}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: isSelected }}
+                        aria-selected={isSelected}
                     >
                         <Text
                             style={[styles.segmentText, isSelected && styles.segmentTextActive]}

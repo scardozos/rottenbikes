@@ -166,7 +166,6 @@ export default {
     no_token: 'No token provided',
 
     // Create Review
-    review_bike_title: 'Review Bike #{numerical_id}',
     ratings: 'Ratings',
     overall_rating: 'Overall Rating:',
     comment: 'Comment',

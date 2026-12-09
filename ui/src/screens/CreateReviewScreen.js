@@ -88,7 +88,7 @@ const CreateReviewScreen = ({ route, navigation }) => {
 
     return (
         <ReviewForm
-            title={t('review_bike_title', { numerical_id: bikeId })}
+            title={t('bike_number', { numerical_id: bikeId })}
             breaks={breaks} setBreaks={setBreaks}
             seat={seat} setSeat={setSeat}
             sturdiness={sturdiness} setSturdiness={setSturdiness}

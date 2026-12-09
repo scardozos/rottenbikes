@@ -20,6 +20,7 @@ const ViewTabs = ({ options, value, onChange }) => {
                         activeOpacity={0.7}
                         accessibilityRole="tab"
                         accessibilityState={{ selected }}
+                        aria-selected={selected}
                     >
                         <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
                             {option.label}

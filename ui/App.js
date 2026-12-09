@@ -8,6 +8,10 @@ import { LanguageProvider } from './src/context/LanguageContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import OnboardingGate from './src/components/OnboardingGate';
 import ErrorBoundary from './src/components/ErrorBoundary';
+import { installWebZoom } from './src/utils/viewport';
+
+// Big web screens draw the app larger (see utils/viewport).
+installWebZoom();
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ SchibstedGrotesk_400Regular, SchibstedGrotesk_800ExtraBold });

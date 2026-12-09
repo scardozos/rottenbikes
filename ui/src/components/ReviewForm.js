@@ -3,6 +3,8 @@ import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Modal,
 import * as Haptics from 'expo-haptics';
 import Button from './Button';
 import Icon from './Icon';
+import ConditionTile from './ConditionTile';
+import { getCondition } from '../utils/ratings';
 
 export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoPress }) => {
     const handleStarPress = (star) => {
@@ -16,8 +18,13 @@ export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoP
         onValueChange(star);
     };
 
+    // The tile glazes and cracks with the score, like the part tiles on Bike details.
+    const condition = value > 0 ? getCondition(value) : null;
+
     return (
         <View style={styles.ratingRow}>
+            <ConditionTile condition={condition} size={44} />
+            <View style={styles.ratingBody}>
             <View style={styles.labelRow}>
                 <Text style={styles.ratingLabel}>{label}</Text>
                 <TouchableOpacity
@@ -38,7 +45,8 @@ export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoP
                         style={styles.starTouchTarget}
                         hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                         accessibilityRole="button"
-                        accessibilityLabel={`${star} star`}
+                        accessibilityLabel={`${label}: ${star}/5`}
+                        accessibilityState={{ selected: star === value }}
                     >
                         <Icon
                             name={star <= value ? 'star' : 'star-outline'}
@@ -47,6 +55,7 @@ export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoP
                         />
                     </TouchableOpacity>
                 ))}
+            </View>
             </View>
         </View>
     );
@@ -76,6 +85,7 @@ export const ReviewForm = ({
     };
 
     const styles = React.useMemo(() => createStyles(theme), [theme]);
+    const overallCondition = overall !== null && overall !== undefined ? getCondition(overall) : null;
 
     return (
         <KeyboardAvoidingView
@@ -90,21 +100,32 @@ export const ReviewForm = ({
             >
                 {title && <Text style={styles.title}>{title}</Text>}
 
-                <View style={styles.ratingsCard}>
-                    <Text style={styles.cardHeader}>{t('ratings')}</Text>
-                    <View style={styles.divider} />
+                <View style={styles.ratingsList}>
                     <StarRating label={t('breaks')} value={breaks || 0} onValueChange={setBreaks} theme={theme} styles={styles} onInfoPress={() => handleInfoPress('breaks')} />
                     <StarRating label={t('seat')} value={seat || 0} onValueChange={setSeat} theme={theme} styles={styles} onInfoPress={() => handleInfoPress('seat')} />
                     <StarRating label={t('sturdiness')} value={sturdiness || 0} onValueChange={setSturdiness} theme={theme} styles={styles} onInfoPress={() => handleInfoPress('sturdiness')} />
                     <StarRating label={t('power')} value={power || 0} onValueChange={setPower} theme={theme} styles={styles} onInfoPress={() => handleInfoPress('power')} />
                     <StarRating label={t('pedals')} value={pedals || 0} onValueChange={setPedals} theme={theme} styles={styles} onInfoPress={() => handleInfoPress('pedals')} />
 
-                    <View style={styles.overallRow}>
-                        <Text style={styles.overallLabel}>{t('overall_rating')}</Text>
-                        <View style={styles.overallValueGroup}>
-                            <Text style={styles.overallValue}>{overall !== null ? overall.toFixed(1) : '-'} </Text>
-                            <Icon name="star" size={26} color={theme.colors.star} />
-                        </View>
+                </View>
+
+                {/* What this rating would tell the next rider, before it is sent. */}
+                <View style={styles.verdictPreview} accessibilityLiveRegion="polite">
+                    <ConditionTile condition={overallCondition} size={72} />
+                    <View style={styles.verdictBody}>
+                        {overallCondition ? (
+                            <>
+                                <Text style={styles.verdictLabel}>{t('overall_rating')}</Text>
+                                <Text style={[styles.verdictWord, { color: theme.colors.condition[`${overallCondition}Text`] }]}>
+                                    {t(`verdict_${overallCondition}`)}
+                                </Text>
+                                <Text style={styles.verdictScore}>
+                                    {overall.toFixed(1)}<Text style={styles.verdictOutOf}> / 5</Text>
+                                </Text>
+                            </>
+                        ) : (
+                            <Text style={styles.verdictHint}>{t('please_rate')}</Text>
+                        )}
                     </View>
                 </View>
 
@@ -159,16 +180,16 @@ export const ReviewForm = ({
 
                                     <View style={styles.exampleContainer}>
                                         <View style={styles.exampleHeaderRow}>
-                                            <Text style={styles.exampleHeader}>5 </Text>
-                                            <Icon name="star" size={14} color={theme.colors.star} />
+                                            <ConditionTile condition="good" size={20} />
+                                            <Text style={styles.exampleHeader}>5/5</Text>
                                         </View>
                                         <Text style={styles.exampleText}>{t(activeCategory + '_5star')}</Text>
                                     </View>
 
                                     <View style={styles.exampleContainer}>
                                         <View style={styles.exampleHeaderRow}>
-                                            <Text style={styles.exampleHeader}>1 </Text>
-                                            <Icon name="star" size={14} color={theme.colors.star} />
+                                            <ConditionTile condition="skip" size={20} />
+                                            <Text style={styles.exampleHeader}>1/5</Text>
                                         </View>
                                         <Text style={styles.exampleText}>{t(activeCategory + '_1star')}</Text>
                                     </View>
@@ -195,49 +216,42 @@ export const createStyles = (theme) => StyleSheet.create({
         backgroundColor: theme.colors.background,
     },
     container: {
-        padding: theme?.metrics?.spacing?.lg || 16,
-        paddingBottom: theme?.metrics?.spacing?.xxl || 40,
+        padding: theme.metrics.spacing.lg,
+        paddingBottom: theme.metrics.spacing.xxl,
+        width: '100%',
+        maxWidth: 640,
+        alignSelf: 'center',
     },
+    // The bike's number, set like the band on Bike details; the header names the action.
     title: {
-        fontSize: theme?.typography?.h2?.fontSize || 24,
-        fontWeight: 'bold',
-        marginBottom: theme?.metrics?.spacing?.lg || 16,
-        textAlign: 'center',
+        ...theme.typography.h1,
         color: theme.colors.text,
+        marginBottom: theme.metrics.spacing.lg,
     },
-    cardHeader: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        marginBottom: 8,
-        color: theme.colors.text,
-    },
-    divider: {
-        height: 1,
-        backgroundColor: theme.colors.border,
-        marginBottom: 16,
-    },
-    ratingsCard: {
-        marginBottom: theme?.metrics?.spacing?.lg || 16,
-        padding: theme?.metrics?.spacing?.lg || 16,
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.sm || {}),
+    // Parts sit between grout rules, one hairline apart: no card.
+    ratingsList: {
+        borderTopWidth: 2,
+        borderTopColor: theme.colors.rule,
     },
     ratingRow: {
-        marginBottom: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 14,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.border,
+    },
+    ratingBody: {
+        flex: 1,
     },
     labelRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 8,
     },
     ratingLabel: {
-        fontSize: 15,
-        fontWeight: '600',
+        ...theme.typography.bodyBold,
         color: theme.colors.text,
-        marginRight: 6,
+        marginRight: 4,
     },
     infoButton: {
         padding: 4,
@@ -245,55 +259,65 @@ export const createStyles = (theme) => StyleSheet.create({
     starsContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
+        marginLeft: -6,
     },
     starTouchTarget: {
-        minWidth: 44,
+        minWidth: 46,
         minHeight: 44,
         justifyContent: 'center',
         alignItems: 'center',
     },
-    overallRow: {
+    verdictPreview: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
-        marginTop: 12,
-        borderTopWidth: 1,
-        borderTopColor: theme.colors.border,
-        paddingTop: 14,
+        gap: 16,
+        paddingVertical: 16,
+        borderBottomWidth: 2,
+        borderBottomColor: theme.colors.rule,
+        marginBottom: theme.metrics.spacing.xl,
+        minHeight: 104,
     },
-    overallLabel: {
-        fontSize: 17,
-        fontWeight: 'bold',
+    verdictBody: {
+        flex: 1,
+    },
+    verdictLabel: {
+        ...theme.typography.caption,
+        color: theme.colors.subtext,
+    },
+    verdictWord: {
+        ...theme.typography.h2,
+        marginTop: 2,
+    },
+    verdictScore: {
+        ...theme.typography.h3,
         color: theme.colors.text,
+        marginTop: 2,
     },
-    overallValueGroup: {
-        flexDirection: 'row',
-        alignItems: 'center',
+    verdictOutOf: {
+        ...theme.typography.caption,
+        color: theme.colors.subtext,
     },
-    overallValue: {
-        fontSize: 26,
-        fontWeight: 'bold',
-        color: theme.colors.star,
+    verdictHint: {
+        ...theme.typography.body,
+        color: theme.colors.subtext,
     },
     commentSection: {
-        marginBottom: theme?.metrics?.spacing?.lg || 16,
+        marginBottom: theme.metrics.spacing.lg,
     },
     inputLabel: {
-        fontSize: 15,
-        marginBottom: 8,
-        fontWeight: '600',
+        ...theme.typography.bodyBold,
         color: theme.colors.text,
+        marginBottom: 8,
     },
     textArea: {
-        borderColor: theme.colors.border,
-        borderWidth: 1,
-        borderRadius: theme?.metrics?.radii?.md || 12,
+        ...theme.typography.body,
+        borderColor: theme.colors.fieldBorder,
+        borderWidth: 1.5,
+        borderRadius: theme.metrics.radii.md,
         backgroundColor: theme.colors.inputBackground,
         paddingHorizontal: 14,
         paddingVertical: 12,
         height: 120,
-        fontSize: 15,
         color: theme.colors.text,
     },
     actionsContainer: {
@@ -308,8 +332,8 @@ export const createStyles = (theme) => StyleSheet.create({
     },
     centeredView: {
         flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
+        justifyContent: 'center',
+        alignItems: 'center',
         backgroundColor: 'rgba(0,0,0,0.5)',
         padding: 20,
     },
@@ -317,48 +341,44 @@ export const createStyles = (theme) => StyleSheet.create({
         width: '100%',
         maxWidth: 400,
         backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.xl || 24,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.lg || {}),
+        borderRadius: theme.metrics.radii.md,
+        padding: theme.metrics.spacing.xl,
+        borderWidth: 2,
+        borderColor: theme.colors.rule,
+        ...(theme.shadows?.lg || {}),
     },
     modalTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
+        ...theme.typography.h3,
         marginBottom: 10,
         color: theme.colors.text,
-        textAlign: 'center',
     },
     modalDescription: {
-        fontSize: 15,
+        ...theme.typography.body,
         marginBottom: 16,
         color: theme.colors.text,
-        lineHeight: 22,
     },
     exampleContainer: {
         width: '100%',
         marginBottom: 10,
         padding: 12,
         backgroundColor: theme.colors.background,
-        borderRadius: theme?.metrics?.radii?.sm || 8,
-        borderLeftWidth: 4,
-        borderLeftColor: theme.colors.primary,
+        borderRadius: theme.metrics.radii.sm,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
     },
     exampleHeaderRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 4,
+        gap: 8,
+        marginBottom: 6,
     },
     exampleHeader: {
-        fontSize: 13,
-        fontWeight: 'bold',
+        ...theme.typography.captionBold,
         color: theme.colors.text,
     },
     exampleText: {
-        fontSize: 13,
+        ...theme.typography.caption,
         color: theme.colors.subtext,
-        fontStyle: 'italic',
     },
     modalCloseBtn: {
         width: '100%',

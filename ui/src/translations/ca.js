@@ -166,7 +166,6 @@ export default {
     no_token: 'No s\'ha proporcionat token',
 
     // Create Review
-    review_bike_title: 'Ressenya Bicicleta #{numerical_id}',
     ratings: 'Valoracions',
     overall_rating: 'Valoració General:',
     comment: 'Comentari',

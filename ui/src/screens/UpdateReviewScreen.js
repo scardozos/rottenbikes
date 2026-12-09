@@ -20,6 +20,7 @@ const UpdateReviewScreen = ({ route, navigation }) => {
     const [pedals, setPedals] = useState(0);
 
     const [comment, setComment] = useState('');
+    const [bikeNumber, setBikeNumber] = useState(null);
     const [loading, setLoading] = useState(true);
 
     const validRatings = [breaks, seat, sturdiness, power, pedals].filter(r => r > 0);
@@ -30,6 +31,7 @@ const UpdateReviewScreen = ({ route, navigation }) => {
             try {
                 const res = await api.get(`/reviews/${reviewId}`);
                 const data = res.data;
+                setBikeNumber(data.bike_numerical_id || null);
                 setBreaks(data.ratings?.breaks || 0);
                 setSeat(data.ratings?.seat || 0);
                 setSturdiness(data.ratings?.sturdiness || 0);
@@ -123,7 +125,7 @@ const UpdateReviewScreen = ({ route, navigation }) => {
 
     return (
         <ReviewForm
-            title={t('update_review_title')}
+            title={bikeNumber ? t('bike_number', { numerical_id: bikeNumber }) : null}
             breaks={breaks} setBreaks={setBreaks}
             seat={seat} setSeat={setSeat}
             sturdiness={sturdiness} setSturdiness={setSturdiness}
