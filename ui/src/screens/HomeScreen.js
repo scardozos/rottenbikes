@@ -1,5 +1,5 @@
 import React, { useState, useRef, useContext, useEffect } from 'react';
-import { Text, View, StyleSheet, Platform, Alert, KeyboardAvoidingView, Pressable, Keyboard } from 'react-native';
+import { Text, View, StyleSheet, Platform, Alert, KeyboardAvoidingView, Pressable, Keyboard, TextInput } from 'react-native';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContext';
@@ -8,7 +8,6 @@ import { LanguageContext } from '../context/LanguageContext';
 import { Scanner } from '../components/Scanner';
 import { isNumeric } from '../utils/validation';
 import Button from '../components/Button';
-import Input from '../components/Input';
 import Icon from '../components/Icon';
 import ErrorBoundary from '../components/ErrorBoundary';
 
@@ -17,6 +16,7 @@ const HomeScreen = ({ navigation }) => {
     const { validateBike } = useSession();
     const [manualId, setManualId] = useState('');
     const [isInputActive, setIsInputActive] = useState(false);
+    const [entryFocused, setEntryFocused] = useState(false);
     const { showToast } = useToast();
     const { t } = useContext(LanguageContext);
     const isScanning = useRef(false);
@@ -128,71 +128,89 @@ const HomeScreen = ({ navigation }) => {
     const showCamera = (Platform.OS !== 'web' || isMobileWeb);
     const shouldRenderCamera = showCamera && !isInputActive;
 
+    // The bike number typed the way it is printed on the frame: Nº 1234, in the
+    // same heavy type as the band on Bike details.
+    const numberEntry = (
+        <View style={stylesInternal.entryRow}>
+            <View style={[stylesInternal.entryField, entryFocused && stylesInternal.entryFieldFocused]}>
+                <Text style={stylesInternal.entryPrefix} accessibilityElementsHidden importantForAccessibility="no">{t('bike_number', { numerical_id: '' }).trim()}</Text>
+                <TextInput
+                    style={stylesInternal.entryInput}
+                    placeholder="1234"
+                    placeholderTextColor={theme.colors.placeholder}
+                    keyboardType="number-pad"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={manualId}
+                    onChangeText={(v) => setManualId(v.replace(/\D/g, ''))}
+                    returnKeyType="go"
+                    onSubmitEditing={handleManualSubmit}
+                    onFocus={() => { setEntryFocused(true); if (Platform.OS === 'web') setIsInputActive(true); }}
+                    onBlur={() => { setEntryFocused(false); if (Platform.OS === 'web') setIsInputActive(false); }}
+                    accessibilityLabel={t('bike_id_placeholder')}
+                />
+            </View>
+            <Button
+                title={t('go')}
+                onPress={handleManualSubmit}
+                disabled={!manualId}
+                variant="primary"
+                size="lg"
+                style={stylesInternal.goButton}
+            />
+        </View>
+    );
+
     const content = (
         <KeyboardAvoidingView
             style={stylesInternal.container}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
         >
-            {/* Camera Area - Top Portion */}
             {showCamera ? (
-                <View style={stylesInternal.cameraContainer}>
-                    {shouldRenderCamera ? (
-                        <ErrorBoundary>
-                            <Scanner onScan={handleScanSuccess} theme={theme} t={t} />
-                        </ErrorBoundary>
-                    ) : (
-                        <View style={stylesInternal.scannerPaused}>
-                            <Icon name="camera-reverse-outline" size={40} color={theme.colors.subtext} />
-                            <Text style={stylesInternal.scannerPausedText}>{t('scanner_paused')}</Text>
-                        </View>
-                    )}
-                </View>
-            ) : (
-                <View style={stylesInternal.desktopPlaceholder}>
-                    <View style={stylesInternal.desktopIconCircle}>
-                        <Icon name="qr-code-outline" size={56} color={theme.colors.primary} />
+                <>
+                    <View style={stylesInternal.cameraContainer}>
+                        {shouldRenderCamera ? (
+                            <>
+                                <ErrorBoundary>
+                                    <Scanner onScan={handleScanSuccess} theme={theme} t={t} />
+                                </ErrorBoundary>
+                                {/* Viewfinder: where to put the QR sticker. */}
+                                <View style={stylesInternal.viewfinderLayer} pointerEvents="none">
+                                    <Text style={stylesInternal.viewfinderLabel}>{t('scan_qr')}</Text>
+                                    <View style={stylesInternal.viewfinder}>
+                                        <View style={[stylesInternal.corner, stylesInternal.cornerTL]} />
+                                        <View style={[stylesInternal.corner, stylesInternal.cornerTR]} />
+                                        <View style={[stylesInternal.corner, stylesInternal.cornerBL]} />
+                                        <View style={[stylesInternal.corner, stylesInternal.cornerBR]} />
+                                    </View>
+                                </View>
+                            </>
+                        ) : (
+                            <View style={stylesInternal.scannerPaused}>
+                                <Icon name="camera-reverse-outline" size={40} color="#9AA0A8" />
+                                <Text style={stylesInternal.scannerPausedText}>{t('scanner_paused')}</Text>
+                            </View>
+                        )}
                     </View>
-                    <Text style={stylesInternal.desktopTitle}>{t('scan_qr')}</Text>
-                    <Text style={stylesInternal.desktopSubtitle}>
-                        {t('desktop_subtitle')}
-                    </Text>
+
+                    <View style={stylesInternal.entryPanel}>
+                        <Text style={stylesInternal.entryLabel}>{t('enter_manual_id')}</Text>
+                        {numberEntry}
+                    </View>
+                </>
+            ) : (
+                // No camera on desktop: typing the number is the main action.
+                <View style={stylesInternal.desktopStage}>
+                    <View style={stylesInternal.desktopBlock}>
+                        <View style={stylesInternal.desktopIntro}>
+                            <Icon name="qr-code-outline" size={28} color={theme.colors.subtext} />
+                            <Text style={stylesInternal.desktopSubtitle}>{t('desktop_subtitle')}</Text>
+                        </View>
+                        {numberEntry}
+                    </View>
                 </View>
             )}
-
-            {/* Manual Input Section - Styled Clean Card */}
-            <View style={stylesInternal.cardWrapper}>
-                <View style={stylesInternal.card}>
-                    <View style={stylesInternal.cardHeader}>
-                        <Icon name="keypad-outline" size={20} color={theme.colors.primary} />
-                        <Text style={stylesInternal.cardTitle}>{t('enter_manual_id')}</Text>
-                    </View>
-
-                    <View style={stylesInternal.inputRow}>
-                        <View style={stylesInternal.inputFlex}>
-                            <Input
-                                placeholder={t('bike_id_placeholder')}
-                                keyboardType="numeric"
-                                value={manualId}
-                                onChangeText={setManualId}
-                                returnKeyType="done"
-                                onSubmitEditing={handleManualSubmit}
-                                onFocus={() => Platform.OS === 'web' && setIsInputActive(true)}
-                                onBlur={() => Platform.OS === 'web' && setIsInputActive(false)}
-                                containerStyle={{ marginBottom: 0 }}
-                                leftIcon={<Icon name="bicycle-outline" size={18} color={theme.colors.subtext} />}
-                            />
-                        </View>
-                        <Button
-                            title={t('go')}
-                            onPress={handleManualSubmit}
-                            variant="primary"
-                            size="md"
-                            style={stylesInternal.goButton}
-                        />
-                    </View>
-                </View>
-            </View>
         </KeyboardAvoidingView>
     );
 
@@ -207,6 +225,10 @@ const HomeScreen = ({ navigation }) => {
     );
 };
 
+const VIEWFINDER = 230;
+const CORNER = 34;
+const CORNER_STROKE = 5;
+
 const createStyles = (theme) => StyleSheet.create({
     container: {
         flex: 1,
@@ -217,6 +239,33 @@ const createStyles = (theme) => StyleSheet.create({
         backgroundColor: '#000000',
         overflow: 'hidden',
     },
+    viewfinderLayer: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    viewfinderLabel: {
+        ...theme.typography.bodyBold,
+        color: '#FFFFFF',
+        marginBottom: 16,
+        textShadowColor: 'rgba(0,0,0,0.6)',
+        textShadowOffset: { width: 0, height: 1 },
+        textShadowRadius: 4,
+    },
+    viewfinder: {
+        width: VIEWFINDER,
+        height: VIEWFINDER,
+    },
+    corner: {
+        position: 'absolute',
+        width: CORNER,
+        height: CORNER,
+        borderColor: '#FFFFFF',
+    },
+    cornerTL: { top: 0, left: 0, borderTopWidth: CORNER_STROKE, borderLeftWidth: CORNER_STROKE },
+    cornerTR: { top: 0, right: 0, borderTopWidth: CORNER_STROKE, borderRightWidth: CORNER_STROKE },
+    cornerBL: { bottom: 0, left: 0, borderBottomWidth: CORNER_STROKE, borderLeftWidth: CORNER_STROKE },
+    cornerBR: { bottom: 0, right: 0, borderBottomWidth: CORNER_STROKE, borderRightWidth: CORNER_STROKE },
     scannerPaused: {
         flex: 1,
         backgroundColor: '#000000',
@@ -225,75 +274,82 @@ const createStyles = (theme) => StyleSheet.create({
         gap: 10,
     },
     scannerPausedText: {
-        color: theme.colors.subtext,
-        fontSize: 15,
+        ...theme.typography.body,
+        color: '#9AA0A8',
     },
-    desktopPlaceholder: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 30,
+    // Below the camera, on a grout rule: no card.
+    entryPanel: {
+        paddingHorizontal: theme.metrics.spacing.lg,
+        paddingTop: theme.metrics.spacing.md,
+        paddingBottom: theme.metrics.spacing.lg,
         backgroundColor: theme.colors.background,
+        borderTopWidth: 2,
+        borderTopColor: theme.colors.rule,
     },
-    desktopIconCircle: {
-        width: 100,
-        height: 100,
-        borderRadius: 50,
-        backgroundColor: theme.colors.primary + '18',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 20,
-    },
-    desktopTitle: {
-        fontSize: 22,
-        fontWeight: 'bold',
-        color: theme.colors.text,
+    entryLabel: {
+        ...theme.typography.captionBold,
+        color: theme.colors.subtext,
         marginBottom: 8,
-        textAlign: 'center',
     },
-    desktopSubtitle: {
-        fontSize: 15,
-        color: theme.colors.subtext,
-        textAlign: 'center',
-        maxWidth: 380,
-        lineHeight: 22,
-    },
-    cardWrapper: {
-        paddingHorizontal: theme?.metrics?.spacing?.lg || 16,
-        paddingVertical: theme?.metrics?.spacing?.md || 14,
-        backgroundColor: theme.colors.background,
-        borderTopWidth: 1,
-        borderTopColor: theme.colors.border,
-    },
-    card: {
-        backgroundColor: theme.colors.card,
-        borderRadius: theme?.metrics?.radii?.lg || 16,
-        padding: theme?.metrics?.spacing?.lg || 16,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        ...(theme?.shadows?.sm || {}),
-    },
-    cardHeader: {
+    entryRow: {
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginBottom: 12,
-    },
-    cardTitle: {
-        fontSize: 15,
-        fontWeight: '600',
-        color: theme.colors.text,
-    },
-    inputRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'stretch',
         gap: 10,
     },
-    inputFlex: {
+    entryField: {
         flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: 64,
+        paddingHorizontal: 14,
+        borderWidth: 1.5,
+        borderColor: theme.colors.fieldBorder,
+        borderRadius: theme.metrics.radii.md,
+        backgroundColor: theme.colors.inputBackground,
+    },
+    // The field draws its own focus ring, so the browser's is turned off on the input.
+    entryFieldFocused: {
+        borderColor: theme.colors.primary,
+        borderWidth: 2.5,
+        paddingHorizontal: 13,
+    },
+    entryPrefix: {
+        ...theme.typography.h1,
+        color: theme.colors.text,
+        marginRight: 8,
+    },
+    entryInput: {
+        ...theme.typography.h1,
+        flex: 1,
+        minWidth: 0,
+        color: theme.colors.text,
+        paddingVertical: 8,
+        ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : null),
     },
     goButton: {
-        minWidth: 70,
+        minWidth: 88,
+        minHeight: 64,
+    },
+    desktopStage: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: theme.metrics.spacing.xl,
+    },
+    desktopBlock: {
+        width: '100%',
+        maxWidth: 520,
+    },
+    desktopIntro: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        marginBottom: theme.metrics.spacing.lg,
+    },
+    desktopSubtitle: {
+        ...theme.typography.body,
+        flex: 1,
+        color: theme.colors.subtext,
     },
 });
 
