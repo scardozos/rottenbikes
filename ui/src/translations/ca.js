@@ -304,7 +304,7 @@ export default {
     has_account_prompt: "Ja tens compte?",
     error_boundary_title: "Vaja! Alguna cosa ha sortit malament.",
     camera_secure_context_error: "La càmera requereix un context segur.",
-    scanner_not_loaded_error: "Llibreria d'escàner no carregada.",
+    camera_unavailable_error: "No s'ha pogut iniciar la càmera. Permet l'accés a la càmera al navegador o escriu el número de la bici.",
 
     // Onboarding
     onboarding_title_1: "Benvingut a RottenBikes!",

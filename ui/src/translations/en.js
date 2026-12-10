@@ -304,7 +304,7 @@ export default {
     has_account_prompt: "Already have an account?",
     error_boundary_title: "Oops! Something went wrong.",
     camera_secure_context_error: "Camera requires Secure Context.",
-    scanner_not_loaded_error: "Scanner library not loaded.",
+    camera_unavailable_error: "Couldn't start the camera. Allow camera access in your browser, or type the bike number instead.",
 
     // Onboarding
     onboarding_title_1: "Welcome to RottenBikes!",
