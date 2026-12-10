@@ -17,7 +17,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F7F9F2"
+        "backgroundColor": "#B83A26"
       },
       "permissions": [
         "android.permission.CAMERA"
