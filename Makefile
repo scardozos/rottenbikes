@@ -12,7 +12,7 @@ endif
 
 MIGRATIONS_DIR := internal/db/migrations
 
-.PHONY: db-up db-migrate-up db-migrate-down db-reset run test test-go test-ui build lint fmt build-and-push release admin-promote admin-demote admin-list e2e
+.PHONY: db-up db-migrate-up db-migrate-down db-reset run test test-go test-ui build lint fmt build-and-push release release-prep admin-promote admin-demote admin-list e2e
 
 db-up:
 	@echo "Starting local PostgreSQL..."
@@ -124,3 +124,8 @@ build-and-push:
 release:
 	@if [ -z "$(V)" ]; then echo "Usage: make release V=<x.y.z> [ENVS=\"dev prd\"]"; exit 1; fi
 	@.scripts/release.sh $(V) $(ENVS)
+
+# Show the latest version and the commits since it, then optionally release:
+#   make release-prep [ENVS="prd"]   (asks patch/minor/major, then runs release.sh)
+release-prep:
+	@.scripts/release-prep.sh $(ENVS)

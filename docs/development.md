@@ -76,3 +76,4 @@ The UI is built with React Native and Expo, supporting mobile (iOS/Android) and 
 | `make admin-*` | Admin role management; see [operations](operations.md#admin-roles). |
 | `make build-and-push` | Builds and pushes images and migrates a remote DB; see [operations](operations.md#deployment). |
 | `make release V=X.Y.Z` | Tags, builds and deploys a release via the infra repo; see [operations](operations.md#deployment). |
+| `make release-prep` | Shows the latest version and the commits since it, then offers to release the next patch/minor/major. |

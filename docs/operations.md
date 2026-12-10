@@ -15,6 +15,7 @@ Releases run on the nodes managed by the private `rottenbikes-infra` repo (Docke
 Releasing a new version, from a clean `main` in sync with `origin`:
 
 ```sh
+make release-prep                   # latest tag, commits since it, then asks patch/minor/major and releases
 make release V=1.2.2                # dev, then prd
 make release V=1.2.2 ENVS=prd       # prd only
 .scripts/release.sh --skip-tests 1.2.2 prd   # flags: --skip-tests, --yes
