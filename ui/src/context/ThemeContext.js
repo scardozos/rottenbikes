@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useContext, useMemo } from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, useWindowDimensions } from 'react-native';
 import storage from '../utils/storage';
+import { LAYOUT, buildResponsiveTheme, isWideViewport } from '../utils/viewport';
 
 export const ThemeContext = createContext();
 
@@ -48,6 +49,9 @@ const baseTheme = {
     metrics,
     typography,
     fonts,
+    wide: false,
+    scale: 1,
+    layout: LAYOUT.narrow,
 };
 
 export const themes = {
@@ -183,10 +187,12 @@ export const ThemeProvider = ({ children }) => {
         }
     };
 
-    const theme = themes[themeName];
-    
+    const { width } = useWindowDimensions();
+    const wide = isWideViewport(width);
+    const theme = useMemo(() => buildResponsiveTheme(themes[themeName], wide), [themeName, wide]);
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const contextValue = useMemo(() => ({ theme, themeName, toggleTheme, isDark: themeName === 'dark' }), [themeName]);
+    const contextValue = useMemo(() => ({ theme, themeName, toggleTheme, isDark: themeName === 'dark' }), [theme, themeName]);
 
     return (
         <ThemeContext.Provider value={contextValue}>

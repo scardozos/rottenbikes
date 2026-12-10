@@ -20,8 +20,6 @@ import EmptyState from '../components/EmptyState';
 
 // One list on every screen size; on wide screens it widens and its rows scale up.
 const GUTTER = 16;
-const WIDE_MIN = 900;
-const WIDE_CONTENT = 1060;
 
 // Admin meta line. The list shows hash IDs on every row or on none: each row
 // measures its full "ID · Added" text off-screen and reports when it can't fit
@@ -95,12 +93,12 @@ const BikesListScreen = ({ navigation, route }) => {
         navigation.setParams({ view: next });
     }, [navigation, view]);
     const { width: windowWidth } = useWindowDimensions();
-    const wide = windowWidth >= WIDE_MIN;
+    const wide = theme.wide;
     // Hash IDs show on all rows or none (see FitMetaLine); re-check on resize.
     const [idsFit, setIdsFit] = useState(true);
     useEffect(() => { setIdsFit(true); }, [windowWidth]);
     const hideIds = useCallback(() => setIdsFit(false), []);
-    const contentMax = wide ? WIDE_CONTENT : 640;
+    const contentMax = theme.layout.contentMax;
     // Line the header title up with the list's left edge.
     const titleInset = headerTitleInset(windowWidth, contentMax, GUTTER);
     useEffect(() => {
@@ -197,16 +195,16 @@ const BikesListScreen = ({ navigation, route }) => {
                 accessibilityRole="button"
                 accessibilityLabel={[number, typeLabel, verdict, score ? t('overall_out_of', { score }) : null, mine ? null : lastRated].filter(Boolean).join(', ')}
             >
-                <ConditionTile condition={condition} size={wide ? 94 : 52} />
+                <ConditionTile condition={condition} size={wide ? 90 : 52} />
                 <View style={styles.rowBody}>
                     <View style={[styles.rowTitleLine, wide && styles.rowTitleLineWide]}>
                         <Text style={[styles.bikeNumber, wide && styles.bikeNumberWide]} numberOfLines={1}>{number}</Text>
                         <Icon
                             name={item.is_electric ? 'flash' : 'bicycle'}
-                            size={wide ? 19 : 14}
+                            size={Math.round(14 * theme.scale)}
                             color={theme.colors.subtext}
                         />
-                        <Text style={[styles.typeText, wide && styles.typeTextWide]} numberOfLines={1}>{typeLabel}</Text>
+                        <Text style={styles.typeText} numberOfLines={1}>{typeLabel}</Text>
                     </View>
                     <Text
                         style={[styles.verdict, wide && styles.verdictWide, { color: condition ? theme.colors.condition[`${condition}Text`] : theme.colors.subtext }]}
@@ -215,7 +213,7 @@ const BikesListScreen = ({ navigation, route }) => {
                         {verdict}
                     </Text>
                     {mine && item.my_rating != null ? (
-                        <Text style={[styles.metaText, wide && styles.metaTextWide]} numberOfLines={1}>
+                        <Text style={styles.metaText} numberOfLines={1}>
                             <Text style={styles.myScore}>{t('my_rating_label', { score: Number(item.my_rating).toFixed(1) })}</Text>
                             {item.my_rated_at ? ` · ${getRelativeTime(item.my_rated_at, t)}` : ''}
                         </Text>
@@ -223,16 +221,16 @@ const BikesListScreen = ({ navigation, route }) => {
                         <FitMetaLine
                             showFull={idsFit}
                             onOverflow={hideIds}
-                            style={[styles.metaText, wide && styles.metaTextWide]}
+                            style={styles.metaText}
                             full={[t('bike_id_label', { id: item.hash_id }), lastRated].filter(Boolean).join(' · ')}
                             fallback={lastRated}
                         />
                     ) : lastRated ? (
-                        <Text style={[styles.metaText, wide && styles.metaTextWide]} numberOfLines={1}>{lastRated}</Text>
+                        <Text style={styles.metaText} numberOfLines={1}>{lastRated}</Text>
                     ) : null}
                 </View>
                 {score ? <Text style={[styles.score, wide && styles.scoreWide]}>{score}</Text> : null}
-                <Icon name="chevron-forward" size={wide ? 26 : 20} color={theme.colors.subtext} />
+                <Icon name="chevron-forward" size={Math.round(20 * theme.scale)} color={theme.colors.subtext} />
             </TouchableOpacity>
         );
     }, [navigation, styles, theme, t, isAdmin, wide, mine, idsFit, hideIds]);
@@ -258,7 +256,6 @@ const BikesListScreen = ({ navigation, route }) => {
                     ]}
                     value={view}
                     onChange={setView}
-                    large={wide}
                 />
             ) : null}
             <View style={wide ? styles.controlsWide : null}>
@@ -267,16 +264,14 @@ const BikesListScreen = ({ navigation, route }) => {
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 clearButtonMode="while-editing"
-                leftIcon={<Icon name="search-outline" size={wide ? 22 : 20} color={theme.colors.subtext} />}
+                leftIcon={<Icon name="search-outline" size={Math.round(20 * theme.scale)} color={theme.colors.subtext} />}
                 containerStyle={wide ? styles.searchContainerWide : styles.searchContainer}
-                style={wide ? styles.searchInputWrapperWide : undefined}
-                inputStyle={wide ? styles.searchInputWide : undefined}
             />
             <View style={wide ? styles.sortWide : null}>
-                <SortDropdown selectedSort={sortOption} onSortChange={setSortOption} large={wide} />
+                <SortDropdown selectedSort={sortOption} onSortChange={setSortOption} />
             </View>
             </View>
-            <View style={[styles.listRule, wide && styles.listRuleWide]} />
+            <View style={styles.listRule} />
         </>
     );
 
@@ -403,18 +398,11 @@ const createStyles = (theme) => StyleSheet.create({
         flex: 1,
         marginBottom: 0,
     },
-    searchInputWrapperWide: {
-        minHeight: 58,
-        paddingHorizontal: 16,
-    },
-    searchInputWide: {
-        fontSize: 19,
-    },
     sortWide: {
         width: 440,
     },
     rowWide: {
-        minHeight: 130,
+        minHeight: 126,
         gap: 24,
         paddingVertical: 20,
     },
@@ -422,35 +410,23 @@ const createStyles = (theme) => StyleSheet.create({
         gap: 9,
     },
     bikeNumberWide: {
-        fontSize: 39,
-        lineHeight: 44,
-    },
-    typeTextWide: {
-        fontSize: 18,
-        lineHeight: 23,
+        fontSize: 38,
+        lineHeight: 42,
     },
     verdictWide: {
-        fontSize: 24,
-        lineHeight: 30,
-        marginTop: 4,
-    },
-    metaTextWide: {
-        fontSize: 18,
-        lineHeight: 23,
+        fontSize: 23,
+        lineHeight: 29,
         marginTop: 4,
     },
     scoreWide: {
-        fontSize: 33,
-        lineHeight: 38,
+        fontSize: 32,
+        lineHeight: 36,
     },
     // The list opens on a grout rule, like the parts row on Bike details.
     listRule: {
         height: 2,
         backgroundColor: theme.colors.rule,
         marginTop: theme.metrics.spacing.lg,
-    },
-    listRuleWide: {
-        marginTop: 22,
     },
     row: {
         flexDirection: 'row',

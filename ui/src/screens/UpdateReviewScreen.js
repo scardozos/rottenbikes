@@ -11,8 +11,8 @@ const UpdateReviewScreen = ({ route, navigation }) => {
     const { reviewId } = route.params;
     const { showToast } = useToast();
     const { theme } = useContext(ThemeContext);
-    // Line the header title up with the 640px form column on wide screens.
-    useHeaderTitleInset(navigation, 640);
+    // Line the header title up with the form column on wide screens.
+    useHeaderTitleInset(navigation, theme.layout.contentMax);
     const { t } = useContext(LanguageContext);
 
     // Subcategories

@@ -4,12 +4,12 @@ import { ThemeContext } from '../context/ThemeContext';
 
 // Underlined tabs that switch what a list shows (a filter). Deliberately unlike
 // the boxed segmented sort control below it, so the two never read as one.
-const ViewTabs = ({ options, value, onChange, large = false }) => {
+const ViewTabs = ({ options, value, onChange }) => {
     const { theme } = useContext(ThemeContext);
     const styles = React.useMemo(() => createStyles(theme), [theme]);
 
     return (
-        <View style={[styles.container, large && styles.containerLarge]} accessibilityRole="tablist">
+        <View style={styles.container} accessibilityRole="tablist">
             {options.map((option) => {
                 const selected = option.value === value;
                 return (
@@ -22,7 +22,7 @@ const ViewTabs = ({ options, value, onChange, large = false }) => {
                         accessibilityState={{ selected }}
                         aria-selected={selected}
                     >
-                        <Text style={[styles.label, large && styles.labelLarge, selected && styles.labelSelected]} numberOfLines={1}>
+                        <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
                             {option.label}
                         </Text>
                         <View style={[styles.bar, selected && styles.barSelected]} />
@@ -36,28 +36,19 @@ const ViewTabs = ({ options, value, onChange, large = false }) => {
 const createStyles = (theme) => StyleSheet.create({
     container: {
         flexDirection: 'row',
-        gap: 24,
+        gap: Math.round(24 * theme.scale),
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.border,
         marginBottom: theme.metrics.spacing.md,
     },
-    containerLarge: {
-        gap: 36,
-        marginBottom: theme.metrics.spacing.lg,
-    },
     tab: {
-        minHeight: 44,
+        minHeight: Math.round(44 * theme.scale),
         justifyContent: 'flex-end',
     },
     label: {
         ...theme.typography.bodyBold,
         color: theme.colors.subtext,
-        paddingBottom: 8,
-    },
-    labelLarge: {
-        fontSize: 21,
-        lineHeight: 26,
-        paddingBottom: 10,
+        paddingBottom: Math.round(8 * theme.scale),
     },
     labelSelected: {
         color: theme.colors.text,

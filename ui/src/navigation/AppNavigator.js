@@ -151,24 +151,38 @@ const getTabBarIcon = (route, focused, color, size) => {
 const getStackScreenOptions = (theme) => ({
     headerStyle: { backgroundColor: theme.colors.header },
     headerTintColor: theme.colors.onHeader,
-    headerTitleStyle: { ...theme.fonts.bold, color: theme.colors.onHeader },
+    headerTitleStyle: {
+        ...theme.fonts.bold,
+        fontSize: Math.round(18 * theme.scale),
+        color: theme.colors.onHeader,
+    },
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
 });
 
 // Reusable tab bar options
 const getTabScreenOptions = (theme) => ({ route }) => ({
-    tabBarIcon: ({ focused, color, size }) => getTabBarIcon(route, focused, color, size),
+    tabBarIcon: ({ focused, color, size }) => getTabBarIcon(route, focused, color, Math.round(size * theme.scale)),
     tabBarActiveTintColor: theme.colors.primary,
     tabBarInactiveTintColor: theme.colors.subtext,
     headerShown: false,
-    tabBarLabelStyle: { ...theme.fonts.bold, fontSize: 12, lineHeight: 15 },
+    tabBarLabelStyle: {
+        ...theme.fonts.bold,
+        fontSize: Math.round(12 * theme.scale),
+        lineHeight: Math.round(15 * theme.scale),
+    },
     tabBarStyle: {
         backgroundColor: theme.colors.card,
         borderTopColor: theme.colors.rule,
         borderTopWidth: 2,
         // Web has no safe-area inset to pad the bar, so give the labels room.
-        ...(Platform.OS === 'web' ? { height: 68, paddingTop: 4, paddingBottom: 8 } : null),
+        ...(Platform.OS === 'web'
+            ? {
+                height: Math.round(68 * theme.scale),
+                paddingTop: Math.round(4 * theme.scale),
+                paddingBottom: Math.round(8 * theme.scale),
+            }
+            : null),
     }
 });
 

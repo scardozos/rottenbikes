@@ -30,7 +30,7 @@ const BikeTypeToggle = ({ isElectric, onChange }) => {
                             accessibilityState={{ checked: selected }}
                             aria-checked={selected}
                         >
-                            <Icon name={option.icon} size={18} color={color} />
+                            <Icon name={option.icon} size={Math.round(18 * theme.scale)} color={color} />
                             <Text style={[styles.text, { color }]}>{option.label}</Text>
                         </TouchableOpacity>
                     );
@@ -62,7 +62,7 @@ const createStyles = (theme) => StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
-        minHeight: 48,
+        minHeight: Math.round(48 * theme.scale),
         backgroundColor: theme.colors.card,
     },
     divider: {

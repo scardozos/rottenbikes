@@ -6,14 +6,15 @@ import ConditionTile from './ConditionTile';
 
 // The brand mark: the three verdict tiles and the name. Used where the app
 // introduces itself (sign-in screens, onboarding).
-export const BrandMark = ({ size = 22 }) => {
+export const BrandMark = ({ size }) => {
     const { theme } = useContext(ThemeContext);
+    const tileSize = size ?? Math.round(22 * theme.scale);
     return (
         <View style={styles.brand} accessibilityRole="header" accessibilityLabel="RottenBikes">
             <View style={styles.tiles}>
-                <ConditionTile condition="good" size={size} />
-                <ConditionTile condition="check" size={size} />
-                <ConditionTile condition="skip" size={size} />
+                <ConditionTile condition="good" size={tileSize} />
+                <ConditionTile condition="check" size={tileSize} />
+                <ConditionTile condition="skip" size={tileSize} />
             </View>
             <Text style={[theme.typography.h3, { color: theme.colors.text }]}>RottenBikes</Text>
         </View>
@@ -35,7 +36,7 @@ const AuthLayout = ({ title, lead, smallTitle = false, children }) => {
                     contentContainerStyle={styles.scroll}
                     keyboardShouldPersistTaps="handled"
                 >
-                    <View style={styles.column}>
+                    <View style={[styles.column, { maxWidth: theme.layout.authMax }]}>
                         <BrandMark />
                         {title ? (
                             <Text style={[smallTitle ? theme.typography.h2 : theme.typography.h1, styles.title, { color: theme.colors.text }]} accessibilityRole="header">
@@ -133,7 +134,7 @@ export const createAuthStyles = (theme) => StyleSheet.create({
     captchaContainer: {
         flex: 1,
         width: '100%',
-        maxWidth: 440,
+        maxWidth: theme.layout.authMax,
         alignSelf: 'center',
         padding: theme.metrics.spacing.lg,
     },

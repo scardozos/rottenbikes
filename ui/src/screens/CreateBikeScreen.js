@@ -17,8 +17,8 @@ const CreateBikeScreen = ({ route, navigation }) => {
     const { initialNumericalId, initialHashId, origin } = route.params || {};
     const { showToast } = useToast();
     const { theme } = useContext(ThemeContext);
-    // Line the header title up with the 640px form column on wide screens.
-    useHeaderTitleInset(navigation, 640);
+    // Line the header title up with the form column on wide screens.
+    useHeaderTitleInset(navigation, theme.layout.contentMax);
     const { t } = useContext(LanguageContext);
     const { validateBike } = useSession();
 
@@ -138,7 +138,7 @@ export const createBikeFormStyles = (theme) => StyleSheet.create({
     },
     column: {
         width: '100%',
-        maxWidth: 640,
+        maxWidth: theme.layout.contentMax,
         alignSelf: 'center',
     },
     title: {

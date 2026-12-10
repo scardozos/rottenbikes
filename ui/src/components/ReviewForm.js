@@ -24,7 +24,7 @@ export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoP
 
     return (
         <View style={styles.ratingRow}>
-            <ConditionTile condition={condition} size={44} />
+            <ConditionTile condition={condition} size={Math.round(44 * theme.scale)} />
             <View style={styles.ratingBody}>
             <View style={styles.labelRow}>
                 <Text style={styles.ratingLabel}>{label}</Text>
@@ -35,7 +35,7 @@ export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoP
                     accessibilityRole="button"
                     accessibilityLabel={`${label} info`}
                 >
-                    <Icon name="information-circle-outline" size={18} color={theme.colors.primary} />
+                    <Icon name="information-circle-outline" size={Math.round(18 * theme.scale)} color={theme.colors.primary} />
                 </TouchableOpacity>
             </View>
             <View style={styles.starsContainer}>
@@ -51,7 +51,7 @@ export const StarRating = ({ label, value, onValueChange, theme, styles, onInfoP
                     >
                         <Icon
                             name={star <= value ? 'star' : 'star-outline'}
-                            size={34}
+                            size={Math.round(34 * theme.scale)}
                             color={star <= value ? theme.colors.star : theme.colors.border}
                         />
                     </TouchableOpacity>
@@ -113,7 +113,7 @@ export const ReviewForm = ({
 
                 {/* What this rating would tell the next rider, before it is sent. */}
                 <View style={styles.verdictPreview} accessibilityLiveRegion="polite">
-                    <ConditionTile condition={overallCondition} size={72} />
+                    <ConditionTile condition={overallCondition} size={Math.round(72 * theme.scale)} />
                     <View style={styles.verdictBody}>
                         {overallCondition ? (
                             <>
@@ -223,7 +223,7 @@ export const createStyles = (theme) => StyleSheet.create({
         padding: theme.metrics.spacing.lg,
         paddingBottom: theme.metrics.spacing.xxl,
         width: '100%',
-        maxWidth: 640,
+        maxWidth: theme.layout.contentMax,
         alignSelf: 'center',
     },
     // The bike's number, set like the band on Bike details; the header names the action.
@@ -266,8 +266,8 @@ export const createStyles = (theme) => StyleSheet.create({
         marginLeft: -6,
     },
     starTouchTarget: {
-        minWidth: 46,
-        minHeight: 44,
+        minWidth: Math.round(46 * theme.scale),
+        minHeight: Math.round(44 * theme.scale),
         justifyContent: 'center',
         alignItems: 'center',
     },

@@ -245,8 +245,8 @@ const BikeDetailsScreen = ({ route, navigation }) => {
     );
 
     const { width: windowWidth } = useWindowDimensions();
-    const wide = windowWidth >= WIDE_MIN;
-    const contentMax = wide ? WIDE_CONTENT : CONTENT_MAX;
+    const wide = theme.wide;
+    const contentMax = theme.layout.contentMax;
     const bleed = Math.max(16, (windowWidth - contentMax) / 2 + 16);
     const styles = React.useMemo(() => createStyles(theme), [theme]);
 
@@ -279,43 +279,43 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                     accessibilityLabel={t('back')}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                    <Icon name="chevron-back" size={wide ? 26 : 22} color={theme.colors.onHeader} />
-                    <Text style={[styles.backText, wide && styles.backTextWide]}>{navigation.canGoBack() ? t('back') : t('back_to_bikes')}</Text>
+                    <Icon name="chevron-back" size={Math.round(22 * theme.scale)} color={theme.colors.onHeader} />
+                    <Text style={styles.backText}>{navigation.canGoBack() ? t('back') : t('back_to_bikes')}</Text>
                 </TouchableOpacity>
                 <View style={styles.bandRow}>
-                    <Text style={[styles.bikeNumber, wide && styles.bikeNumberWide]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                    <Text style={styles.bikeNumber} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                         {t('bike_number', { numerical_id: bike.numerical_id })}
                     </Text>
-                    <View style={[styles.typeChip, wide && styles.typeChipWide]}>
-                        <Icon name={bike.is_electric ? 'flash' : 'bicycle'} size={wide ? 18 : 14} color={theme.colors.onHeader} />
-                        <Text style={[styles.typeChipText, wide && styles.typeChipTextWide]}>
+                    <View style={styles.typeChip}>
+                        <Icon name={bike.is_electric ? 'flash' : 'bicycle'} size={Math.round(14 * theme.scale)} color={theme.colors.onHeader} />
+                        <Text style={styles.typeChipText}>
                             {bike.is_electric ? t('electric') : t('mechanical')}
                         </Text>
                     </View>
                 </View>
                 {isAdmin && bike.hash_id ? (
-                    <Text style={[styles.hashText, wide && styles.hashTextWide]} numberOfLines={1} ellipsizeMode="middle">
+                    <Text style={styles.hashText} numberOfLines={1} ellipsizeMode="middle">
                         {t('hash_id_label', { hash_id: bike.hash_id })}
                     </Text>
                 ) : null}
             </View>
 
             {/* Verdict: the glazed tile and what to do */}
-            <View style={[styles.verdictRow, wide && styles.verdictRowWide]}>
+            <View style={styles.verdictRow}>
                 <ConditionTile
                     condition={condition}
-                    size={wide ? 196 : 128}
+                    size={wide ? 184 : 128}
                     accessibilityLabel={condition ? t(`condition_${condition}`) : noneWord}
                 />
                 <View style={styles.verdictText}>
-                    <Text style={[styles.verdictWord, wide && styles.verdictWordWide, { color: verdictColor }]}>
+                    <Text style={[styles.verdictWord, { color: verdictColor }]}>
                         {condition ? t(`verdict_${condition}`) : noneWord}
                     </Text>
-                    <Text style={[styles.verdictReason, wide && styles.verdictReasonWide]}>{reasonText}</Text>
+                    <Text style={styles.verdictReason}>{reasonText}</Text>
                     {overallRating != null && (
                         <View style={styles.scoreRow}>
-                            <Text style={[styles.scoreValue, wide && styles.scoreValueWide]}>{overallRating.toFixed(1)}</Text>
-                            <Text style={[styles.scoreOutOf, wide && styles.scoreOutOfWide]}>{t('overall_out_of')}</Text>
+                            <Text style={styles.scoreValue}>{overallRating.toFixed(1)}</Text>
+                            <Text style={styles.scoreOutOf}>{t('overall_out_of')}</Text>
                             {timeWindow === 'overall' && (
                                 <View style={styles.trend}>
                                     <HealthTrendBadge aggregates={aggregates} subcategory="overall" />
@@ -328,25 +328,25 @@ const BikeDetailsScreen = ({ route, navigation }) => {
 
             {verdictChanged && (
                 <View style={styles.changedChip}>
-                    <Icon name="refresh" size={14} color={theme.colors.text} />
+                    <Icon name="refresh" size={Math.round(14 * theme.scale)} color={theme.colors.text} />
                     <Text style={styles.changedText}>{t('verdict_changed')}</Text>
                 </View>
             )}
 
             {/* Time window */}
-            <View style={[styles.tabContainer, wide && styles.tabContainerWide]} accessibilityLabel={t('time_window_label')}>
+            <View style={styles.tabContainer} accessibilityLabel={t('time_window_label')}>
                 {['2w', '1w', 'overall'].map((window) => {
                     const active = timeWindow === window;
                     return (
                         <TouchableOpacity
                             key={window}
-                            style={[styles.tabButton, wide && styles.tabButtonWide, active && styles.activeTabButton]}
+                            style={[styles.tabButton, active && styles.activeTabButton]}
                             onPress={() => setTimeWindow(window)}
                             activeOpacity={0.7}
                             accessibilityRole="button"
                             accessibilityState={{ selected: active }}
                         >
-                            <Text style={[styles.tabText, wide && styles.tabTextWide, active && styles.activeTabText]} numberOfLines={1}>
+                            <Text style={[styles.tabText, active && styles.activeTabText]} numberOfLines={1}>
                                 {t(`window_${window}`)}
                             </Text>
                         </TouchableOpacity>
@@ -355,7 +355,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
             </View>
 
             <View style={[styles.metaRow, wide && styles.metaRowWide]}>
-                <Text style={[styles.metaText, wide && styles.metaTextWide]}>
+                <Text style={styles.metaText}>
                     {totalReviews === 1 ? t('report_single') : t('reports_total', { count: totalReviews })}
                     {latestReviewAt ? ` · ${t('last_report', { time: getRelativeTime(latestReviewAt, t) })}` : ''}
                 </Text>
@@ -366,22 +366,22 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                         activeOpacity={0.7}
                         accessibilityRole="link"
                     >
-                        <Icon name="create-outline" size={wide ? 18 : 14} color={theme.colors.primary} />
-                        <Text style={[styles.updateLink, wide && styles.metaTextWide]}>{t('incorrect_info_link')}</Text>
+                        <Icon name="create-outline" size={Math.round(14 * theme.scale)} color={theme.colors.primary} />
+                        <Text style={styles.updateLink}>{t('incorrect_info_link')}</Text>
                     </TouchableOpacity>
                 )}
             </View>
 
             {/* Parts, worst first, each a tile cracked by severity */}
             {partAggs.length > 0 && (
-                <View style={[styles.partsRow, wide && styles.partsRowWide]}>
+                <View style={styles.partsRow}>
                     {partAggs.map((agg, i) => {
                         const partCondition = getCondition(agg.average_rating);
                         const score = agg.average_rating.toFixed(1);
                         return (
                             <View
                                 key={agg.subcategory}
-                                style={[styles.partCell, wide && styles.partCellWide, i > 0 && styles.partCellDivider]}
+                                style={[styles.partCell, i > 0 && styles.partCellDivider]}
                                 accessible
                                 accessibilityLabel={t('condition_tile_a11y', {
                                     part: partLabel(agg.subcategory),
@@ -389,9 +389,9 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                                     condition: t(`condition_${partCondition}`),
                                 })}
                             >
-                                <ConditionTile condition={partCondition} size={wide ? 58 : 36} />
-                                <Text style={[styles.partScore, wide && styles.partScoreWide]}>{score}</Text>
-                                <Text style={[styles.partLabel, wide && styles.partLabelWide]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                                <ConditionTile condition={partCondition} size={wide ? 54 : 36} />
+                                <Text style={styles.partScore}>{score}</Text>
+                                <Text style={styles.partLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                                     {partLabel(agg.subcategory)}
                                 </Text>
                             </View>
@@ -400,7 +400,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                 </View>
             )}
 
-            <Text style={[styles.sectionLabel, wide && styles.sectionLabelWide]}>{t('latest_reports')}</Text>
+            <Text style={styles.sectionLabel}>{t('latest_reports')}</Text>
         </View>
     );
 
@@ -412,7 +412,6 @@ const BikeDetailsScreen = ({ route, navigation }) => {
             <ReviewItem
                 item={item}
                 isExpanded={isExpanded}
-                large={wide}
                 onToggle={() => toggleReview(item.review_id, context)}
                 onEdit={() => {
                     closeModal();
@@ -420,7 +419,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                 }}
             />
         );
-    }, [expandedReviews, toggleReview, closeModal, navigation, wide]);
+    }, [expandedReviews, toggleReview, closeModal, navigation]);
 
     const sortedReviews = React.useMemo(() => sortReviews(reviews, sortBy, sortOrder), [reviews, sortBy, sortOrder]);
     const previewReviews = React.useMemo(() => getPreviewReviews(reviews, 3), [reviews]);
@@ -442,10 +441,10 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                             accessibilityLabel={t('back')}
                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         >
-                            <Icon name="chevron-back" size={wide ? 24 : 22} color={theme.colors.onHeader} />
-                            <Text style={[styles.backText, wide && styles.backTextWide]}>{navigation.canGoBack() ? t('back') : t('back_to_bikes')}</Text>
+                            <Icon name="chevron-back" size={Math.round(22 * theme.scale)} color={theme.colors.onHeader} />
+                            <Text style={styles.backText}>{navigation.canGoBack() ? t('back') : t('back_to_bikes')}</Text>
                         </TouchableOpacity>
-                        <Text style={[styles.bikeNumber, wide && styles.bikeNumberWide]} accessibilityRole="header" numberOfLines={1}>
+                        <Text style={styles.bikeNumber} accessibilityRole="header" numberOfLines={1}>
                             {t('bike_number', { numerical_id: bike.numerical_id })}
                         </Text>
                     </View>
@@ -484,7 +483,7 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                     />
 
                     {/* Bottom CTA Button */}
-                    <View style={[styles.footerContainer, wide && styles.footerContainerWide, { paddingHorizontal: bleed }]}>
+                    <View style={[styles.footerContainer, { paddingHorizontal: bleed }]}>
                         <Button
                             title={t('rate_this_bike')}
                             onPress={() => {
@@ -502,8 +501,6 @@ const BikeDetailsScreen = ({ route, navigation }) => {
                             }}
                             variant="primary"
                             size="lg"
-                            style={wide ? styles.ctaButtonWide : undefined}
-                            textStyle={wide ? styles.ctaButtonTextWide : undefined}
                         />
                         {isAdmin && (
                             <Button
@@ -614,11 +611,6 @@ const BikeDetailsScreen = ({ route, navigation }) => {
     );
 };
 
-// Matches BikesListScreen on wide screens; the cobalt band still bleeds edge to edge.
-const CONTENT_MAX = 640;
-const WIDE_MIN = 900;
-const WIDE_CONTENT = 1060;
-
 const createStyles = (theme) => StyleSheet.create({
     container: {
         flex: 1,
@@ -631,7 +623,6 @@ const createStyles = (theme) => StyleSheet.create({
         paddingHorizontal: 16,
         paddingBottom: theme.metrics.spacing.xl,
         width: '100%',
-        maxWidth: CONTENT_MAX,
         alignSelf: 'center',
     },
     headerContainer: {
@@ -639,7 +630,6 @@ const createStyles = (theme) => StyleSheet.create({
     },
     errorBody: {
         width: '100%',
-        maxWidth: CONTENT_MAX,
         alignSelf: 'center',
         paddingHorizontal: 16,
         paddingTop: 28,
@@ -665,7 +655,7 @@ const createStyles = (theme) => StyleSheet.create({
     },
     band: {
         backgroundColor: theme.colors.header,
-        paddingBottom: 14,
+        paddingBottom: Math.round(14 * theme.scale),
     },
     backButton: {
         flexDirection: 'row',
@@ -679,10 +669,6 @@ const createStyles = (theme) => StyleSheet.create({
         ...theme.typography.bodyBold,
         color: theme.colors.onHeader,
     },
-    backTextWide: {
-        fontSize: 21,
-        lineHeight: 26,
-    },
     bandRow: {
         flexDirection: 'row',
         alignItems: 'flex-end',
@@ -694,97 +680,59 @@ const createStyles = (theme) => StyleSheet.create({
         color: theme.colors.onHeader,
         flexShrink: 1,
     },
-    bikeNumberWide: {
-        fontSize: 72,
-        lineHeight: 76,
-    },
     typeChip: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 4,
+        gap: Math.round(4 * theme.scale),
         borderWidth: 1.5,
         borderColor: theme.colors.onHeader,
         borderRadius: theme.metrics.radii.sm,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
+        paddingHorizontal: Math.round(8 * theme.scale),
+        paddingVertical: Math.round(4 * theme.scale),
         marginBottom: 8,
-    },
-    typeChipWide: {
-        gap: 7,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
     },
     typeChipText: {
         ...theme.typography.label,
         color: theme.colors.onHeader,
-    },
-    typeChipTextWide: {
-        fontSize: 16,
-        lineHeight: 20,
     },
     hashText: {
         ...theme.typography.small,
         color: theme.colors.onHeader,
         marginTop: 6,
     },
-    hashTextWide: {
-        fontSize: 17,
-        lineHeight: 22,
-    },
     verdictRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 16,
-        marginTop: 16,
-    },
-    verdictRowWide: {
-        gap: 28,
-        marginTop: 28,
+        gap: Math.round(16 * theme.scale),
+        marginTop: Math.round(16 * theme.scale),
     },
     verdictText: {
         flex: 1,
     },
     verdictWord: {
         ...theme.typography.h1,
-        fontSize: 34,
-        lineHeight: 36,
-    },
-    verdictWordWide: {
-        fontSize: 54,
-        lineHeight: 58,
+        fontSize: Math.round(34 * theme.scale),
+        lineHeight: Math.round(36 * theme.scale),
     },
     verdictReason: {
         ...theme.typography.body,
         color: theme.colors.text,
-        marginTop: 6,
-    },
-    verdictReasonWide: {
-        fontSize: 23,
-        lineHeight: 31,
-        marginTop: 10,
+        marginTop: Math.round(6 * theme.scale),
     },
     scoreRow: {
         flexDirection: 'row',
         alignItems: 'baseline',
         flexWrap: 'wrap',
         gap: 6,
-        marginTop: 8,
+        marginTop: Math.round(8 * theme.scale),
     },
     scoreValue: {
         ...theme.typography.h2,
         color: theme.colors.text,
     },
-    scoreValueWide: {
-        fontSize: 39,
-        lineHeight: 44,
-    },
     scoreOutOf: {
         ...theme.typography.caption,
         color: theme.colors.subtext,
-    },
-    scoreOutOfWide: {
-        fontSize: 19,
-        lineHeight: 25,
     },
     trend: {
         alignSelf: 'center',
@@ -807,24 +755,18 @@ const createStyles = (theme) => StyleSheet.create({
     },
     tabContainer: {
         flexDirection: 'row',
-        marginTop: 16,
+        marginTop: Math.round(16 * theme.scale),
         borderWidth: 1.5,
         borderColor: theme.colors.fieldBorder,
         borderRadius: theme.metrics.radii.md,
         overflow: 'hidden',
     },
-    tabContainerWide: {
-        marginTop: 26,
-    },
     tabButton: {
         flex: 1,
-        minHeight: 44,
+        minHeight: Math.round(44 * theme.scale),
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 4,
-    },
-    tabButtonWide: {
-        minHeight: 56,
     },
     activeTabButton: {
         backgroundColor: theme.colors.primary,
@@ -833,19 +775,14 @@ const createStyles = (theme) => StyleSheet.create({
         ...theme.typography.captionBold,
         color: theme.colors.text,
     },
-    tabTextWide: {
-        fontSize: 18,
-        lineHeight: 22,
-    },
     activeTabText: {
         color: theme.colors.buttonText,
     },
     metaRow: {
-        marginTop: 10,
+        marginTop: Math.round(10 * theme.scale),
         gap: 6,
     },
     metaRowWide: {
-        marginTop: 16,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -853,10 +790,6 @@ const createStyles = (theme) => StyleSheet.create({
     metaText: {
         ...theme.typography.small,
         color: theme.colors.subtext,
-    },
-    metaTextWide: {
-        fontSize: 18,
-        lineHeight: 23,
     },
     editLinkBtn: {
         flexDirection: 'row',
@@ -873,24 +806,17 @@ const createStyles = (theme) => StyleSheet.create({
     },
     partsRow: {
         flexDirection: 'row',
-        marginTop: 14,
+        marginTop: Math.round(14 * theme.scale),
         borderTopWidth: 2,
         borderBottomWidth: 2,
         borderColor: theme.colors.rule,
     },
-    partsRowWide: {
-        marginTop: 22,
-    },
     partCell: {
         flex: 1,
         alignItems: 'center',
-        paddingTop: 12,
-        paddingBottom: 10,
+        paddingTop: Math.round(12 * theme.scale),
+        paddingBottom: Math.round(10 * theme.scale),
         paddingHorizontal: 2,
-    },
-    partCellWide: {
-        paddingTop: 22,
-        paddingBottom: 18,
     },
     partCellDivider: {
         borderLeftWidth: 1,
@@ -899,60 +825,36 @@ const createStyles = (theme) => StyleSheet.create({
     partScore: {
         ...theme.typography.h3,
         color: theme.colors.text,
-        marginTop: 6,
-    },
-    partScoreWide: {
-        fontSize: 30,
-        lineHeight: 35,
-        marginTop: 10,
+        marginTop: Math.round(6 * theme.scale),
     },
     partLabel: {
         ...theme.typography.small,
-        fontSize: 12,
+        fontSize: Math.round(12 * theme.scale),
         color: theme.colors.subtext,
-    },
-    partLabelWide: {
-        fontSize: 17,
-        lineHeight: 21,
     },
     sectionLabel: {
         ...theme.typography.label,
         color: theme.colors.subtext,
-        marginTop: 20,
-        paddingBottom: 8,
+        marginTop: Math.round(20 * theme.scale),
+        paddingBottom: Math.round(8 * theme.scale),
         borderBottomWidth: 2,
         borderBottomColor: theme.colors.rule,
     },
-    sectionLabelWide: {
-        fontSize: 16,
-        lineHeight: 20,
-        marginTop: 30,
-        paddingBottom: 12,
-    },
     emptyText: {
+        ...theme.typography.caption,
         color: theme.colors.subtext,
         textAlign: 'center',
         marginVertical: 20,
-        fontSize: 14,
     },
     seeAllButton: {
         marginTop: 10,
         marginBottom: 20,
     },
     footerContainer: {
-        paddingVertical: 12,
+        paddingVertical: Math.round(12 * theme.scale),
         backgroundColor: theme.colors.background,
         borderTopWidth: 2,
         borderTopColor: theme.colors.rule,
-    },
-    footerContainerWide: {
-        paddingVertical: 18,
-    },
-    ctaButtonWide: {
-        minHeight: 58,
-    },
-    ctaButtonTextWide: {
-        fontSize: 19,
     },
     customModalOverlay: {
         position: 'absolute',
@@ -981,7 +883,7 @@ const createStyles = (theme) => StyleSheet.create({
         borderTopColor: theme.colors.rule,
         height: '80%',
         width: '100%',
-        maxWidth: CONTENT_MAX,
+        maxWidth: theme.layout.contentMax,
         alignSelf: 'center',
         paddingHorizontal: theme.metrics.spacing.lg,
     },

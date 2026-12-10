@@ -31,6 +31,7 @@ const Input = forwardRef(({
     ...props
 }, ref) => {
     const { theme } = useTheme();
+    const scale = theme?.scale || 1;
     const ring = useFocusRing(theme, { onFocus, onBlur });
 
     return (
@@ -39,7 +40,7 @@ const Input = forwardRef(({
                 <Text style={[
                     styles.label,
                     theme.fonts.bold,
-                    { color: theme.colors.text },
+                    { color: theme.colors.text, fontSize: Math.round(14 * scale) },
                     labelStyle,
                 ]}>
                     {label}
@@ -51,6 +52,8 @@ const Input = forwardRef(({
                     backgroundColor: theme.colors.inputBackground,
                     borderColor: error ? theme.colors.error : theme.colors.fieldBorder,
                     borderRadius: theme.metrics.radii.md,
+                    minHeight: Math.round(48 * scale),
+                    paddingHorizontal: Math.round(12 * scale),
                 },
                 style,
                 ring.ringStyle,
@@ -62,7 +65,7 @@ const Input = forwardRef(({
                     style={[
                         styles.input,
                         theme.fonts.regular,
-                        { color: theme.colors.text },
+                        { color: theme.colors.text, fontSize: Math.round(16 * scale) },
                         inputStyle,
                     ]}
                     {...props}
@@ -74,7 +77,7 @@ const Input = forwardRef(({
             {error && (
                 <Text style={[
                     styles.errorText,
-                    { color: theme.colors.error },
+                    { color: theme.colors.error, fontSize: Math.round(12 * scale) },
                     errorStyle,
                 ]}>
                     {error}

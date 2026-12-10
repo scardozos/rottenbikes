@@ -74,24 +74,25 @@ const Button = ({
 
     const getSizeStyles = () => {
         const spacing = theme?.metrics?.spacing || { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
+        const scale = theme?.scale || 1;
         switch (size) {
             case 'sm':
                 return {
                     container: {
                         paddingVertical: spacing.xs + 2, // ~6px
                         paddingHorizontal: spacing.md, // 12px
-                        minHeight: 34,
+                        minHeight: Math.round(34 * scale),
                     },
-                    text: { fontSize: 13 },
+                    text: { fontSize: Math.round(13 * scale) },
                 };
             case 'lg':
                 return {
                     container: {
                         paddingVertical: spacing.md + 2, // ~14px
                         paddingHorizontal: spacing.xl, // 24px
-                        minHeight: 52,
+                        minHeight: Math.round(52 * scale),
                     },
-                    text: { fontSize: 18 },
+                    text: { fontSize: Math.round(18 * scale) },
                 };
             case 'md':
             default:
@@ -99,9 +100,9 @@ const Button = ({
                     container: {
                         paddingVertical: spacing.sm + 2, // ~10px
                         paddingHorizontal: spacing.lg, // 16px
-                        minHeight: 44,
+                        minHeight: Math.round(44 * scale),
                     },
-                    text: { fontSize: 15 },
+                    text: { fontSize: Math.round(15 * scale) },
                 };
         }
     };

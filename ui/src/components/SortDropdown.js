@@ -9,7 +9,7 @@ const SORT_OPTIONS = [
     { value: 'most_reviewed', labelKey: 'sort_most_reviewed' },
 ];
 
-const SortDropdown = ({ selectedSort, onSortChange, large = false }) => {
+const SortDropdown = ({ selectedSort, onSortChange }) => {
     const { theme } = useContext(ThemeContext);
     const { t } = useContext(LanguageContext);
 
@@ -26,7 +26,6 @@ const SortDropdown = ({ selectedSort, onSortChange, large = false }) => {
                         onPress={() => onSortChange(option.value)}
                         style={[
                             styles.segment,
-                            large && styles.segmentLarge,
                             index > 0 && styles.segmentDivider,
                             isSelected && styles.segmentActive,
                         ]}
@@ -36,7 +35,7 @@ const SortDropdown = ({ selectedSort, onSortChange, large = false }) => {
                         aria-selected={isSelected}
                     >
                         <Text
-                            style={[styles.segmentText, large && styles.segmentTextLarge, isSelected && styles.segmentTextActive]}
+                            style={[styles.segmentText, isSelected && styles.segmentTextActive]}
                             numberOfLines={1}
                             adjustsFontSizeToFit
                             minimumFontScale={0.85}
@@ -60,14 +59,10 @@ const createStyles = (theme) => StyleSheet.create({
     },
     segment: {
         flex: 1,
-        minHeight: 44,
+        minHeight: Math.round(44 * theme.scale),
         alignItems: 'center',
         justifyContent: 'center',
-        paddingHorizontal: 6,
-    },
-    segmentLarge: {
-        minHeight: 58,
-        paddingHorizontal: 12,
+        paddingHorizontal: Math.round(6 * theme.scale),
     },
     segmentDivider: {
         borderLeftWidth: 1,
@@ -80,10 +75,6 @@ const createStyles = (theme) => StyleSheet.create({
     segmentText: {
         ...theme.typography.captionBold,
         color: theme.colors.text,
-    },
-    segmentTextLarge: {
-        fontSize: 17,
-        lineHeight: 21,
     },
     segmentTextActive: {
         color: theme.colors.buttonText,

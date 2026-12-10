@@ -24,7 +24,7 @@ const ConfigurationScreen = ({ navigation }) => {
     const styles = React.useMemo(() => createStyles(theme), [theme]);
 
     // Line the header title up with the content column on wide screens.
-    useHeaderTitleInset(navigation, CONTENT_MAX);
+    useHeaderTitleInset(navigation, theme.layout.contentMax);
 
     const handleDeleteAccount = async () => {
         if (confirmUsername !== username) return;
@@ -122,11 +122,11 @@ const ConfigurationScreen = ({ navigation }) => {
                 <Text style={styles.sectionTitle} accessibilityRole="header">{t('account')}</Text>
                 <TouchableOpacity style={styles.row} onPress={openPrivacy} accessibilityRole="link">
                     <Text style={styles.rowLabel}>{t('privacy_and_terms_title')}</Text>
-                    <Icon name="chevron-forward" size={20} color={theme.colors.subtext} />
+                    <Icon name="chevron-forward" size={Math.round(20 * theme.scale)} color={theme.colors.subtext} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.row} onPress={handleLogout} accessibilityRole="button">
                     <Text style={styles.rowLabel}>{t('logout')}</Text>
-                    <Icon name="log-out-outline" size={20} color={theme.colors.subtext} />
+                    <Icon name="log-out-outline" size={Math.round(20 * theme.scale)} color={theme.colors.subtext} />
                 </TouchableOpacity>
 
                 {isAdmin && (
@@ -141,7 +141,7 @@ const ConfigurationScreen = ({ navigation }) => {
                 <Text style={[styles.sectionTitle, styles.dangerTitle]} accessibilityRole="header">{t('danger_zone')}</Text>
                 <TouchableOpacity style={styles.row} onPress={openDeleteModal} accessibilityRole="button">
                     <Text style={[styles.rowLabel, styles.dangerLabel]}>{t('delete_account')}</Text>
-                    <Icon name="trash-outline" size={20} color={theme.colors.danger} />
+                    <Icon name="trash-outline" size={Math.round(20 * theme.scale)} color={theme.colors.danger} />
                 </TouchableOpacity>
             </View>
 
@@ -156,7 +156,7 @@ const ConfigurationScreen = ({ navigation }) => {
                         <Text style={styles.modalTitle} accessibilityRole="header">{t('delete_account_confirm_title')}</Text>
 
                         <View style={styles.warningBox}>
-                            <Icon name="warning-outline" size={20} color={theme.colors.danger} />
+                            <Icon name="warning-outline" size={Math.round(20 * theme.scale)} color={theme.colors.danger} />
                             <Text style={styles.warningText}>{t('delete_account_warning')}</Text>
                         </View>
 
@@ -206,8 +206,6 @@ const ConfigurationScreen = ({ navigation }) => {
     );
 };
 
-const CONTENT_MAX = 640;
-
 // Each language is listed in its own language.
 const LANGUAGES = [
     { code: 'ca', name: 'Català' },
@@ -227,19 +225,19 @@ const createStyles = (theme) => StyleSheet.create({
     },
     column: {
         width: '100%',
-        maxWidth: CONTENT_MAX,
+        maxWidth: theme.layout.contentMax,
         alignSelf: 'center',
     },
     signedInAs: {
         ...theme.typography.caption,
         color: theme.colors.subtext,
-        marginTop: 12,
+        marginTop: Math.round(12 * theme.scale),
     },
     sectionTitle: {
         ...theme.typography.label,
         color: theme.colors.subtext,
-        marginTop: 28,
-        paddingBottom: 8,
+        marginTop: Math.round(28 * theme.scale),
+        paddingBottom: Math.round(8 * theme.scale),
         borderBottomWidth: 2,
         borderBottomColor: theme.colors.rule,
     },
@@ -248,7 +246,7 @@ const createStyles = (theme) => StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
-        minHeight: 56,
+        minHeight: Math.round(56 * theme.scale),
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.border,
     },
@@ -259,7 +257,7 @@ const createStyles = (theme) => StyleSheet.create({
     },
     segmented: {
         flexDirection: 'row',
-        marginTop: 12,
+        marginTop: Math.round(12 * theme.scale),
         borderWidth: 1.5,
         borderColor: theme.colors.fieldBorder,
         borderRadius: theme.metrics.radii.md,
@@ -267,7 +265,7 @@ const createStyles = (theme) => StyleSheet.create({
     },
     segment: {
         flex: 1,
-        minHeight: 44,
+        minHeight: Math.round(44 * theme.scale),
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 8,
@@ -305,8 +303,8 @@ const createStyles = (theme) => StyleSheet.create({
     },
     modalContent: {
         width: '100%',
-        maxWidth: 440,
-        padding: 20,
+        maxWidth: theme.layout.authMax,
+        padding: Math.round(20 * theme.scale),
         backgroundColor: theme.colors.background,
         borderRadius: theme.metrics.radii.md,
         borderTopWidth: 4,
