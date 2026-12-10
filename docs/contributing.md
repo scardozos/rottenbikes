@@ -22,7 +22,7 @@
    - What you ran, and what the new tests cover.
    ```
 5. **Merge** with squash-and-merge, so `main` gets one commit per PR (`<title> (#<number>)`).
-6. **Release** separately: bump the image tags in `k8s/<env>/kustomization.yaml` (`upgrade dev to vX.Y.Z`); see [operations](operations.md#deployment).
+6. **Release** separately with `make release V=X.Y.Z`; see [operations](operations.md#deployment).
 
 ## Before opening a PR
 

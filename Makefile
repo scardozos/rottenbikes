@@ -12,7 +12,7 @@ endif
 
 MIGRATIONS_DIR := internal/db/migrations
 
-.PHONY: db-up db-migrate-up db-migrate-down db-reset run test test-go test-ui build lint fmt build-and-push admin-promote admin-demote admin-list e2e
+.PHONY: db-up db-migrate-up db-migrate-down db-reset run test test-go test-ui build lint fmt build-and-push release admin-promote admin-demote admin-list e2e
 
 db-up:
 	@echo "Starting local PostgreSQL..."
@@ -118,3 +118,9 @@ build-and-push:
 	fi
 	@./.scripts/build-and-push.sh $(IP) $(TAG) $(ENV_FILE)
 
+
+# Release main as a semver version and deploy it via the infra repo:
+#   make release V=1.2.2 [ENVS="prd"]   (default ENVS: dev prd; see .scripts/release.sh)
+release:
+	@if [ -z "$(V)" ]; then echo "Usage: make release V=<x.y.z> [ENVS=\"dev prd\"]"; exit 1; fi
+	@.scripts/release.sh $(V) $(ENVS)

@@ -10,25 +10,24 @@
 
 ## Deployment
 
-The app runs on Kubernetes, with manifests in `k8s/`:
-- `k8s/base/`: deployments, services, ConfigMap.
-- `k8s/dev/`, `k8s/prd/`: Kustomize overlays. They add a name suffix (`api-dev`, `api-prd`, …), the namespace, the gateway/routes/certificates, environment-specific ConfigMap values and the image tags.
+Releases run on the nodes managed by the private `rottenbikes-infra` repo (Docker Compose + Caddy, rolled out by its `ops deploy` command), which is expected next to this repo (`../rottenbikes-infra`, or set `INFRA_DIR`). The version being released is recorded in `VERSION` and as a `vX.Y.Z` git tag; images are `monorailisland/rottenbikes:api-`/`ui-`/`migrate-vX.Y.Z`.
 
-Releasing a new version:
+Releasing a new version, from a clean `main` in sync with `origin`:
 
-1. **Build, push and migrate:**
-   ```sh
-   make build-and-push IP=<db_ip> TAG=<tag> ENV_FILE=.env.dev
-   ```
-   Or call `.scripts/build-and-push.sh` directly to use `--migrate-only`, `--skip-migrations` or `--skip-build`. It:
-   - builds the `api` and `ui` targets of the `Dockerfile`;
-   - pushes them to Docker Hub as `monorailisland/rottenbikes:api-<tag>` / `ui-<tag>`, plus the matching `-latest` tags;
-   - runs the migrations against the remote database.
+```sh
+make release V=1.2.2                # dev, then prd
+make release V=1.2.2 ENVS=prd       # prd only
+.scripts/release.sh --skip-tests 1.2.2 prd   # flags: --skip-tests, --yes
+```
 
-   Migrations must be applied **before** the new API rolls out.
-2. **Update secrets** if needed: `.scripts/create_k8s_secrets.sh` builds `rottenbikes-secrets-dev` / `-prd` from `.env.dev` / `.env.prod` (see [configuration](configuration.md#kubernetes)).
-3. **Bump the image tags** (`newTag`) in `k8s/<env>/kustomization.yaml`, then apply the overlay, e.g. `kubectl apply -k k8s/dev`.
-4. **Verify:** check `/healthz` and `/readyz`, then run the E2E suite against the environment (`make e2e ENV=dev`; see [testing](testing.md)).
+`.scripts/release.sh`:
+1. runs the Go tests;
+2. writes `VERSION`, commits `release vX.Y.Z`, tags `vX.Y.Z` and pushes both;
+3. builds and pushes the three images (`.scripts/build-and-push.sh --skip-migrations`), unless they're already on Docker Hub;
+4. runs `uv run ops deploy <env> --tag vX.Y.Z` in the infra repo for each environment (migrations from the migrate image, then a zero-downtime rolling update), asking before prd;
+5. commits and pushes the infra repo's `config/releases.yml`, then checks `/readyz`.
+
+It is safe to re-run with the same version after a failure. Rollback: `uv run ops deploy prd --tag <previous>` in the infra repo (migrations are not rolled back). The `k8s/` manifests are from the previous Kubernetes setup and are no longer what prd runs.
 
 ## Admin roles
 
