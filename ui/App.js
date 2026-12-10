@@ -8,11 +8,8 @@ import { LanguageProvider } from './src/context/LanguageContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import OnboardingGate from './src/components/OnboardingGate';
 import ErrorBoundary from './src/components/ErrorBoundary';
-import { installWebZoom } from './src/utils/viewport';
 import { installWebStyles } from './src/utils/webStyles';
 
-// Big web screens draw the app larger (see utils/viewport).
-installWebZoom();
 // Focus rings, selection and caret colours for web (see utils/webStyles).
 installWebStyles();
 

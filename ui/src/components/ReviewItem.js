@@ -11,7 +11,7 @@ import ConditionTile from './ConditionTile';
 
 // One report in a list: a row between grout rules, like the bikes list, not a card.
 // Tapping it shows the full comment and the score for each part.
-const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit }) => {
+const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit, large = false }) => {
     const { theme } = useContext(ThemeContext);
     const { t } = useContext(LanguageContext);
     const { userId } = useContext(AuthContext);
@@ -26,7 +26,7 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit }) => {
 
     return (
         <Pressable
-            style={styles.row}
+            style={[styles.row, large && styles.rowLarge]}
             onPress={canExpand ? onToggle : undefined}
             disabled={!canExpand}
             accessibilityRole="button"
@@ -39,15 +39,15 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit }) => {
                         <Icon
                             key={i}
                             name={i <= filledStars ? 'star' : 'star-outline'}
-                            size={16}
+                            size={large ? 22 : 16}
                             color={i <= filledStars ? theme.colors.star : theme.colors.border}
                         />
                     ))}
-                    {overall != null && <Text style={styles.score}>{overall.toFixed(1)}</Text>}
+                    {overall != null && <Text style={[styles.score, large && styles.scoreLarge]}>{overall.toFixed(1)}</Text>}
                 </View>
 
                 <View style={styles.headerRight}>
-                    <Text style={styles.time}>{getRelativeTime(item.created_at, t)}</Text>
+                    <Text style={[styles.time, large && styles.metaLarge]}>{getRelativeTime(item.created_at, t)}</Text>
                     {canEdit && (
                         <TouchableOpacity
                             onPress={onEdit}
@@ -56,14 +56,14 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit }) => {
                             accessibilityLabel={t('edit_review')}
                             hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                         >
-                            <Icon name="create-outline" size={15} color={theme.colors.primary} />
-                            <Text style={styles.editText}>{t('edit')}</Text>
+                            <Icon name="create-outline" size={large ? 19 : 15} color={theme.colors.primary} />
+                            <Text style={[styles.editText, large && styles.editTextLarge]}>{t('edit')}</Text>
                         </TouchableOpacity>
                     )}
                     {canExpand && (
                         <Icon
                             name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                            size={18}
+                            size={large ? 23 : 18}
                             color={theme.colors.subtext}
                         />
                     )}
@@ -71,7 +71,7 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit }) => {
             </View>
 
             {item.comment ? (
-                <Text style={styles.comment} numberOfLines={isExpanded ? undefined : 3}>
+                <Text style={[styles.comment, large && styles.commentLarge]} numberOfLines={isExpanded ? undefined : 3}>
                     {item.comment}
                 </Text>
             ) : null}
@@ -80,16 +80,16 @@ const ReviewItem = React.memo(({ item, isExpanded, onToggle, onEdit }) => {
                 <View style={styles.parts}>
                     {parts.map(([key, score]) => (
                         <View key={key} style={styles.part}>
-                            <ConditionTile condition={getCondition(score)} size={28} />
-                            <Text style={styles.partLabel} numberOfLines={1}>{t(key) || key}</Text>
-                            <Text style={styles.partScore}>{score}</Text>
+                            <ConditionTile condition={getCondition(score)} size={large ? 42 : 28} />
+                            <Text style={[styles.partLabel, large && styles.partTextLarge]} numberOfLines={1}>{t(key) || key}</Text>
+                            <Text style={[styles.partScore, large && styles.partTextLarge]}>{score}</Text>
                         </View>
                     ))}
                 </View>
             )}
 
             <View style={styles.footerRow}>
-                <Text style={styles.author} numberOfLines={1}>{author}</Text>
+                <Text style={[styles.author, large && styles.metaLarge]} numberOfLines={1}>{author}</Text>
                 {item.was_scanned && (
                     <Badge
                         label={t('qr_verified')}
@@ -109,6 +109,9 @@ const createStyles = (theme) => StyleSheet.create({
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.border,
     },
+    rowLarge: {
+        paddingVertical: 22,
+    },
     headerRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -125,6 +128,11 @@ const createStyles = (theme) => StyleSheet.create({
         color: theme.colors.text,
         marginLeft: 6,
     },
+    scoreLarge: {
+        fontSize: 19,
+        lineHeight: 24,
+        marginLeft: 8,
+    },
     headerRight: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -133,6 +141,10 @@ const createStyles = (theme) => StyleSheet.create({
     time: {
         ...theme.typography.small,
         color: theme.colors.subtext,
+    },
+    metaLarge: {
+        fontSize: 17,
+        lineHeight: 22,
     },
     editButton: {
         flexDirection: 'row',
@@ -144,10 +156,19 @@ const createStyles = (theme) => StyleSheet.create({
         ...theme.typography.captionBold,
         color: theme.colors.primary,
     },
+    editTextLarge: {
+        fontSize: 18,
+        lineHeight: 22,
+    },
     comment: {
         ...theme.typography.body,
         color: theme.colors.text,
         marginTop: 8,
+    },
+    commentLarge: {
+        fontSize: 21,
+        lineHeight: 29,
+        marginTop: 12,
     },
     parts: {
         flexDirection: 'row',
@@ -170,6 +191,10 @@ const createStyles = (theme) => StyleSheet.create({
     partScore: {
         ...theme.typography.bodyBold,
         color: theme.colors.text,
+    },
+    partTextLarge: {
+        fontSize: 20,
+        lineHeight: 26,
     },
     footerRow: {
         flexDirection: 'row',
