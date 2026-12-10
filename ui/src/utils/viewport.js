@@ -29,12 +29,19 @@ export const getViewport = () => toViewport(Dimensions.get('window'));
 // Like useWindowDimensions, but in the app's own (zoomed) pixels.
 export const useViewport = () => toViewport(useWindowDimensions());
 
-// Applies the zoom to the page and keeps it current on resize. Web only.
+// Exposes the zoom factor as --rb-zoom on <html> and keeps it current on resize.
+// webStyles.js applies `zoom: var(--rb-zoom, 1)` to #root and RNW modal portals
+// rather than <html> itself, so third-party overlays appended to <body> (like
+// hCaptcha's challenge popup) stay in true 1x viewport coordinates. Web only.
 export const installWebZoom = () => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') return;
     const apply = () => {
         const zoom = computeZoom(window.innerWidth, window.innerHeight);
-        document.documentElement.style.zoom = zoom === 1 ? '' : String(zoom);
+        if (zoom === 1) {
+            document.documentElement.style.removeProperty('--rb-zoom');
+        } else {
+            document.documentElement.style.setProperty('--rb-zoom', String(zoom));
+        }
     };
     apply();
     window.addEventListener('resize', apply);

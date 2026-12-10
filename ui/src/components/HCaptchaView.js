@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 const HCaptchaView = ({ siteKey, onVerify, onExpired, onError, onCancel }) => {
@@ -73,6 +73,8 @@ const WebHCaptcha = ({ siteKey, onVerify, onExpired, onError }) => {
     }, [onVerify, onExpired, onError]);
 
     useEffect(() => {
+        let cancelled = false;
+
         // 1. Load the script if not already present
         if (!window.hcaptcha) {
             console.log("Loading hCaptcha JS API...");
@@ -87,7 +89,7 @@ const WebHCaptcha = ({ siteKey, onVerify, onExpired, onError }) => {
         }
 
         function renderCaptcha() {
-            if (containerRef.current && window.hcaptcha && widgetId.current === null) {
+            if (!cancelled && containerRef.current && window.hcaptcha && widgetId.current === null) {
                 console.log("Rendering hCaptcha widget (Web environment)");
                 widgetId.current = window.hcaptcha.render(containerRef.current, {
                     sitekey: siteKey,
@@ -108,7 +110,15 @@ const WebHCaptcha = ({ siteKey, onVerify, onExpired, onError }) => {
         }
 
         return () => {
-            // Cleanup widget if it exists would go here, but usually not needed for a modal
+            cancelled = true;
+            if (widgetId.current !== null && window.hcaptcha && typeof window.hcaptcha.remove === 'function') {
+                try {
+                    window.hcaptcha.remove(widgetId.current);
+                } catch {
+                    // Widget may already have been removed
+                }
+                widgetId.current = null;
+            }
         };
     }, [siteKey]);
 
